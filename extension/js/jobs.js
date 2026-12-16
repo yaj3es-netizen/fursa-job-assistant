@@ -91,13 +91,19 @@ export async function fetchBoard(board, opts = {}) {
 }
 
 /** Fetch many boards with limited concurrency; calls onProgress(done, total). */
-export async function fetchBoards(boards, { concurrency = 6, onProgress, ...opts } = {}) {
+export async function fetchBoards(boards, { concurrency = 6, perProvider = { smartrecruiters: 2 }, onProgress, ...opts } = {}) {
   const results = new Array(boards.length);
+  const active = {};
   let next = 0, done = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function worker() {
     while (next < boards.length) {
       const i = next++;
-      results[i] = await fetchBoard(boards[i], opts);
+      const prov = boards[i].provider;
+      // Be polite to public APIs: cap parallel requests per provider (avoids HTTP 429 rate limits).
+      while ((active[prov] || 0) >= (perProvider[prov] || concurrency)) await wait(60);
+      active[prov] = (active[prov] || 0) + 1;
+      try { results[i] = await fetchBoard(boards[i], opts); } finally { active[prov]--; }
       done++;
       onProgress && onProgress(done, boards.length, results[i]);
     }

@@ -70,7 +70,7 @@ export function matchScore(job, { keywords = [], skills = [], locations = [] } =
   let kwPts = titleHits ? Math.min(55, 40 + titleHits * 5) : bodyHits ? Math.min(25, 10 + bodyHits * 5) : 0;
   const hay = norm(`${job.title} ${job.snippet || ''} ${job.department || ''}`);
   const matchedSkills = skills.filter((s) => s && s.length > 1 && containsTerm(hay, s));
-  const skillPts = Math.min(30, matchedSkills.length * 6);
+  const skillPts = Math.min(30, matchedSkills.length * 8);
   const nonRemote = locations.filter((l) => l.id !== 'remote');
   const locPts = !locations.length ? 8 : nonRemote.length && locationMatches(job, nonRemote) ? 15 : locationMatches(job, locations) ? 7 : 0;
   const seniorPenalty = /\b(senior|sr\.?|lead|principal|staff|head of|director|manager|vp)\b|مدير|رئيس/i.test(job.title || '') ? 10 : 0;

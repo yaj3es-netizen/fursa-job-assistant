@@ -93,7 +93,7 @@ Kind regards,
   },
   networking: {
     en: {
-      subject: 'Graduate interested in {company}',
+      subject: 'Exploring {role} opportunities at {company}',
       body: `Hi {name},
 
 I am {myName}, a recent {degree} graduate based in {myCity}. I admire the work {company} is doing and I am exploring opportunities such as {role}.
@@ -105,7 +105,7 @@ Thank you,
 {myLinkedIn}`,
     },
     ar: {
-      subject: 'خريج/ة مهتم/ة بالعمل في {company}',
+      subject: 'استفسار عن فرص {role} في {company}',
       body: `مرحبًا {name}،
 
 أنا {myName}، خريج/ة حديث/ة في تخصص {degree} من {myCity}. أتابع بإعجاب أعمال {company}، وأبحث عن فرص مثل وظيفة {role}.

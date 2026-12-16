@@ -298,7 +298,8 @@ async function openBoardSearch(key) {
   const loc = allLocations().find((l) => l.id === $('#sLocation').value);
   const urls = buildSearchUrls(kw, loc, toEnglish(kw, state.dict));
   if (key === 'jadarat') {
-    try { await navigator.clipboard.writeText(kw); } catch (_) { /* clipboard may be unavailable */ }
+    // Start the copy inside the click (user gesture) but never block opening the tab on it.
+    try { navigator.clipboard.writeText(kw).catch(() => {}); } catch (_) { /* clipboard unavailable */ }
     status('#searchStatus', t('jadaratCopied'), 'ok');
   } else status('#searchStatus', '');
   openTab(urls[key]);
