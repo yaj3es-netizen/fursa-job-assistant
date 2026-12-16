@@ -1,0 +1,31 @@
+{
+  "extName": {
+    "message": "فرصة – مساعد البحث عن عمل"
+  },
+  "extShortName": {
+    "message": "فرصة"
+  },
+  "extDescription": {
+    "message": "ابحث عن الوظائف، ووسّع كلماتك المفتاحية بالعربية والإنجليزية، واملأ طلبات التوظيف أسرع وتابعها. أنت من يراجع ويرسل كل طلب."
+  },
+  "actionTitle": {
+    "message": "افتح فرصة"
+  },
+  "cmdFill": {
+    "message": "املأ نموذج التقديم في هذه الصفحة (أنت تراجع وترسل)"
+  },
+  "notifFollowTitle": {
+    "message": "تذكير بالمتابعة"
+  },
+  "notifFollowBody": {
+    "message": "حان وقت متابعة طلبك لوظيفة $ROLE$ في $COMPANY$.",
+    "placeholders": {
+      "ROLE": {
+        "content": "$1"
+      },
+      "COMPANY": {
+        "content": "$2"
+      }
+    }
+  }
+}

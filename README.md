@@ -1,2 +1,3 @@
-# fursa-job-assistant
-Fursa (فرصة): free, lightweight Arabic/English Chrome extension that helps graduates find jobs, autofill applications and follow up.
+# Fursa (فرصة) – job search assistant
+
+Work in progress. Full README coming with v1.0.0.
