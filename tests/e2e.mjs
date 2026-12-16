@@ -231,10 +231,12 @@ async function main() {
   // ---- Settings
   await P.click('[data-tab="settings"]');
   await P.selectOption('#stTheme', 'dark');
+  await P.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 }).catch(() => {});
   check('dark theme applied', (await P.getAttribute('html', 'data-theme')) === 'dark');
   await P.fill('#stGoal', '8');
   await P.dispatchEvent('#stGoal', 'change');
   await P.selectOption('#stLang', 'ar');
+  await P.waitForFunction(() => document.documentElement.dir === 'rtl', null, { timeout: 5000 }).catch(() => {});
   check('settings language → Arabic UI + RTL', (await P.getAttribute('html', 'dir')) === 'rtl' && (await P.textContent('[data-tab="settings"]')).includes('الإعدادات'));
   const untranslated = await P.evaluate(() => [...document.querySelectorAll('[data-i18n]')].filter((e) => e.textContent && /^[a-z][A-Za-z]+$/.test(e.textContent.trim()) && e.textContent.trim() === e.dataset.i18n).map((e) => e.dataset.i18n));
   check('no missing translation keys in Arabic UI', untranslated.length === 0, untranslated.join(','));

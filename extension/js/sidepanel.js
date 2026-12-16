@@ -96,6 +96,7 @@ async function saveSettings(patch) {
 
 function renderAll() {
   applyI18n(document, getLang());
+  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus'].forEach((s) => status(s, ''));
   $('#versionText').textContent = t('version', { v: chrome.runtime.getManifest().version });
   renderProfile();
   renderKeywords();

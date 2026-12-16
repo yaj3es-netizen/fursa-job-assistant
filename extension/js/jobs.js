@@ -40,7 +40,7 @@ export const PROVIDERS = {
       id: `sr:${board.token}:${j.id}`,
       title: j.name || '',
       company: j.company?.name || board.name || board.token,
-      location: j.location?.fullLocation || [j.location?.city, j.location?.country].filter(Boolean).join(', '),
+      location: (j.location?.fullLocation || [j.location?.city, j.location?.country].filter(Boolean).join(', ')).replace(/(\s*,\s*)+/g, ', ').replace(/^, |, $/g, ''),
       country: (j.location?.country || '').toLowerCase(),
       department: j.function?.label || j.department?.label || '',
       url: `https://jobs.smartrecruiters.com/${encodeURIComponent(j.company?.identifier || board.token)}/${j.id}`,

@@ -38,8 +38,6 @@ a { color: var(--brand); }
 .tabs button:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .dropzone:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 main { padding: 4px 12px 12px; }
-.panel { animation: fade .15s ease; }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 button, .button {
   font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text);
@@ -74,7 +72,8 @@ label.check > span:first-child { display: inline; margin: 0; color: var(--text);
 
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 14px; border: 2px dashed var(--line); border-radius: var(--radius); background: var(--card); cursor: pointer; color: var(--muted); }
 .dropzone.over { border-color: var(--brand); background: var(--brand-weak); }
-.dropzone .big { font-size: 28px; }
+.dropzone .big { color: var(--brand); }
+.tabs .ic { display: block; }
 
 .status { min-height: 1em; margin: 6px 0; font-size: 12.5px; color: var(--muted); }
 .status.ok { color: var(--brand-2); }
