@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fursa – فرصة</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="lib/mammoth.browser.min.js" defer></script>
+  <script type="module" src="js/sidepanel.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <img src="icons/icon32.png" alt="" width="24" height="24">
+    <div class="brand"><strong data-i18n="appName">Fursa</strong><span class="muted small" data-i18n="tagline"></span></div>
+    <button id="langToggle" class="ghost small" type="button" data-i18n="langToggle">العربية</button>
+    <button id="themeToggle" class="ghost icon" type="button" data-i18n-title="themeToggle" data-i18n-aria="themeToggle">◐</button>
+    <a href="help.html" target="_blank" class="ghost icon" data-i18n-title="help" data-i18n-aria="help">?</a>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="profile" aria-selected="true"><span aria-hidden="true">👤</span><span data-i18n="tabProfile">Profile</span></button>
+    <button role="tab" data-tab="keywords"><span aria-hidden="true">🔑</span><span data-i18n="tabKeywords">Keywords</span></button>
+    <button role="tab" data-tab="jobs"><span aria-hidden="true">💼</span><span data-i18n="tabJobs">Jobs</span></button>
+    <button role="tab" data-tab="tracker"><span aria-hidden="true">📋</span><span data-i18n="tabTracker">Tracker</span></button>
+    <button role="tab" data-tab="outreach"><span aria-hidden="true">✉️</span><span data-i18n="tabOutreach">Outreach</span></button>
+    <button role="tab" data-tab="settings"><span aria-hidden="true">⚙️</span><span data-i18n="tabSettings">Settings</span></button>
+  </nav>
+
+  <main>
+    <!-- Onboarding (first run) -->
+    <section id="onboarding" class="panel onboarding" hidden>
+      <h1 data-i18n="obTitle"></h1>
+      <p data-i18n="obIntro"></p>
+      <ul class="steps">
+        <li data-i18n="obP1"></li><li data-i18n="obP2"></li><li data-i18n="obP3"></li><li data-i18n="obP4"></li>
+      </ul>
+      <p class="note">🔒 <span data-i18n="obPrivacy"></span></p>
+      <div class="row">
+        <span data-i18n="obChooseLang"></span>
+        <button type="button" class="chip" data-ob-lang="ar">العربية</button>
+        <button type="button" class="chip" data-ob-lang="en">English</button>
+      </div>
+      <div class="row">
+        <button id="obStart" class="primary" type="button" data-i18n="obStart"></button>
+        <button id="obSkip" class="ghost" type="button" data-i18n="obSkip"></button>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="tab-profile" class="panel" role="tabpanel">
+      <h2 data-i18n="cvTitle"></h2>
+      <label id="dropzone" class="dropzone" tabindex="0">
+        <input id="cvFile" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
+        <span aria-hidden="true" class="big">📄</span>
+        <span data-i18n="cvDrop"></span>
+      </label>
+      <p id="cvStatus" class="status" role="status" aria-live="polite"></p>
+
+      <div class="row between"><h2 data-i18n="profileTitle"></h2><span id="completeness" class="badge"></span></div>
+      <div class="meter"><span id="completenessBar"></span></div>
+      <form id="profileForm" autocomplete="off">
+        <div class="grid">
+          <label class="full"><span data-i18n="fName"></span><input name="name"></label>
+          <label><span data-i18n="fFirst"></span><input name="firstName"></label>
+          <label><span data-i18n="fLast"></span><input name="lastName"></label>
+          <label><span data-i18n="fEmail"></span><input name="email" type="email" dir="ltr"></label>
+          <label><span data-i18n="fPhone"></span><input name="phone" type="tel" dir="ltr"></label>
+          <label><span data-i18n="fCity"></span><input name="city" list="cityList"></label>
+          <label><span data-i18n="fCountry"></span><input name="country"></label>
+        </div>
+        <datalist id="cityList"></datalist>
+        <h3 data-i18n="gcc"></h3>
+        <div class="grid">
+          <label><span data-i18n="fNationality"></span><input name="nationality"></label>
+          <label><span data-i18n="fIdType"></span>
+            <select name="idType"><option value="" data-i18n="optNone"></option><option value="Saudi National ID" data-i18n="idSaudi"></option><option value="Iqama (transferable)" data-i18n="idIqamaT"></option><option value="Iqama (not transferable)" data-i18n="idIqamaNT"></option><option value="GCC National ID" data-i18n="idGcc"></option><option value="Visit visa / Passport" data-i18n="idVisa"></option><option value="Other" data-i18n="idOther"></option></select></label>
+          <label><span data-i18n="fNotice"></span>
+            <select name="noticePeriod"><option value="" data-i18n="optNone"></option><option value="Immediately" data-i18n="nImmediate"></option><option value="2 weeks" data-i18n="n2w"></option><option value="1 month" data-i18n="n1m"></option><option value="2 months" data-i18n="n2m"></option><option value="3 months" data-i18n="n3m"></option></select></label>
+          <label><span data-i18n="fSalary"></span><input name="expectedSalary" type="number" min="0" step="500" dir="ltr"></label>
+          <label><span data-i18n="fRelocate"></span>
+            <select name="relocate"><option value="" data-i18n="optNone"></option><option value="yes" data-i18n="optYes"></option><option value="no" data-i18n="optNo"></option></select></label>
+          <label><span data-i18n="fGender"></span>
+            <select name="gender"><option value="" data-i18n="optPreferNot"></option><option value="male" data-i18n="optMale"></option><option value="female" data-i18n="optFemale"></option></select></label>
+        </div>
+        <h3 data-i18n="education"></h3>
+        <div class="grid">
+          <label class="full"><span data-i18n="fUniversity"></span><input name="university"></label>
+          <label class="full"><span data-i18n="fDegree"></span><input name="degree"></label>
+          <label><span data-i18n="fGradYear"></span><input name="graduationYear" inputmode="numeric" dir="ltr"></label>
+          <label><span data-i18n="fGpa"></span><input name="gpa" dir="ltr"></label>
+          <label class="full"><span data-i18n="fEducation"></span><textarea name="education" rows="3"></textarea></label>
+        </div>
+        <h3 data-i18n="links"></h3>
+        <div class="grid">
+          <label class="full"><span data-i18n="fLinkedin"></span><input name="linkedin" type="url" dir="ltr"></label>
+          <label><span data-i18n="fGithub"></span><input name="github" type="url" dir="ltr"></label>
+          <label><span data-i18n="fPortfolio"></span><input name="portfolio" type="url" dir="ltr"></label>
+        </div>
+        <h3 data-i18n="more"></h3>
+        <div class="grid">
+          <label class="full"><span data-i18n="fSkills"></span><textarea name="skills" rows="3"></textarea></label>
+          <label class="full"><span data-i18n="fExperience"></span><textarea name="experience" rows="4"></textarea></label>
+          <label class="full"><span data-i18n="fSummary"></span><textarea name="summary" rows="2"></textarea></label>
+          <label class="full"><span data-i18n="fCover"></span><textarea name="coverLetter" rows="6"></textarea></label>
+        </div>
+        <div class="row">
+          <button type="button" id="genCover" class="ghost small" data-i18n="fCoverGen"></button>
+          <span class="spacer"></span>
+          <span id="profileSaved" class="muted small" role="status"></span>
+          <button type="submit" class="primary" data-i18n="save"></button>
+        </div>
+      </form>
+    </section>
+
+    <!-- KEYWORDS -->
+    <section id="tab-keywords" class="panel" role="tabpanel" hidden>
+      <div class="row between"><h2 data-i18n="kwTitle"></h2></div>
+      <div class="row wrap">
+        <button id="kwSuggest" class="primary small" type="button" data-i18n="kwSuggest"></button>
+        <button id="kwAi" class="ghost small" type="button" data-i18n="kwAi"></button>
+      </div>
+      <p class="muted small" data-i18n="kwOnHint"></p>
+      <form id="kwForm" class="row">
+        <input id="kwInput" data-i18n-placeholder="kwPlaceholder" maxlength="60">
+        <button class="ghost" type="submit" data-i18n="kwAdd"></button>
+      </form>
+      <div id="kwSyn" class="syn" hidden></div>
+      <p id="kwStatus" class="status" role="status" aria-live="polite"></p>
+      <div id="kwChips" class="chips"></div>
+      <h2 data-i18n="locTitle"></h2>
+      <div id="locChips" class="chips"></div>
+      <form id="locForm" class="row">
+        <input id="locInput" data-i18n-placeholder="locCustom" maxlength="40">
+        <button class="ghost" type="submit" data-i18n="kwAdd"></button>
+      </form>
+    </section>
+
+    <!-- JOBS -->
+    <section id="tab-jobs" class="panel" role="tabpanel" hidden>
+      <h2 data-i18n="jobsSearchTitle"></h2>
+      <p class="muted small" data-i18n="jobsSearchHint"></p>
+      <div class="grid">
+        <label><span data-i18n="keyword"></span><select id="sKeyword"></select></label>
+        <label><span data-i18n="location"></span><select id="sLocation"></select></label>
+      </div>
+      <div id="boardButtons" class="boards"></div>
+      <p id="searchStatus" class="status" role="status" aria-live="polite"></p>
+
+      <h2 data-i18n="liveTitle"></h2>
+      <p id="liveHint" class="muted small"></p>
+      <div class="row wrap">
+        <button id="fetchJobs" class="primary" type="button" data-i18n="fetchJobs"></button>
+        <label class="check"><input id="hideSenior" type="checkbox" checked> <span data-i18n="hideSenior"></span></label>
+      </div>
+      <p id="jobsStatus" class="status" role="status" aria-live="polite"></p>
+      <input id="jobsFilter" type="search" data-i18n-placeholder="filterPh" hidden>
+      <ul id="jobsList" class="cards"></ul>
+
+      <details class="box">
+        <summary data-i18n="boardsTitle"></summary>
+        <p class="muted small" data-i18n="boardsHint"></p>
+        <form id="boardForm" class="row">
+          <input id="boardInput" placeholder="greenhouse:stripe" dir="ltr">
+          <button class="ghost" type="submit" data-i18n="boardAdd"></button>
+        </form>
+        <p id="boardStatus" class="status" role="status"></p>
+        <ul id="boardList" class="mini"></ul>
+        <button id="boardsReset" class="ghost small" type="button" data-i18n="boardsReset"></button>
+      </details>
+    </section>
+
+    <!-- TRACKER -->
+    <section id="tab-tracker" class="panel" role="tabpanel" hidden>
+      <div class="row between"><h2 data-i18n="trTitle"></h2><span id="goalText" class="badge"></span></div>
+      <div class="meter"><span id="goalBar"></span></div>
+      <details class="box">
+        <summary data-i18n="trAddTitle"></summary>
+        <form id="trForm" class="grid">
+          <label class="full"><span data-i18n="trJobTitle"></span><input name="title" required></label>
+          <label><span data-i18n="trCompany"></span><input name="company"></label>
+          <label><span data-i18n="trUrl"></span><input name="url" type="url" dir="ltr"></label>
+          <div class="row full">
+            <button id="trCurrent" class="ghost small" type="button" data-i18n="trAddCurrent"></button>
+            <span class="spacer"></span>
+            <button class="primary small" type="submit" data-i18n="trAdd"></button>
+          </div>
+        </form>
+      </details>
+      <p id="trStatus" class="status" role="status" aria-live="polite"></p>
+      <div id="trFilters" class="chips"></div>
+      <ul id="trList" class="cards"></ul>
+      <div class="row wrap">
+        <button id="exportJson" class="ghost small" type="button" data-i18n="exportJson"></button>
+        <button id="exportCsv" class="ghost small" type="button" data-i18n="exportCsv"></button>
+        <label class="ghost small button"><input id="importFile" type="file" accept=".json,.csv,application/json,text/csv" hidden><span data-i18n="importFile"></span></label>
+      </div>
+    </section>
+
+    <!-- OUTREACH -->
+    <section id="tab-outreach" class="panel" role="tabpanel" hidden>
+      <h2 data-i18n="orTitle"></h2>
+      <div class="grid">
+        <label class="full"><span data-i18n="orJob"></span><select id="orJob"></select></label>
+        <label><span data-i18n="orCompany"></span><input id="orCompany"></label>
+        <label><span data-i18n="orRole"></span><input id="orRole"></label>
+        <label><span data-i18n="orRecipient"></span><input id="orRecipient"></label>
+        <label><span data-i18n="orEmail"></span><input id="orEmail" type="email" dir="ltr"></label>
+        <label><span data-i18n="orTemplate"></span>
+          <select id="orTemplate"><option value="application" data-i18n="tplApplication"></option><option value="followup" data-i18n="tplFollowup"></option><option value="thankyou" data-i18n="tplThankyou"></option><option value="networking" data-i18n="tplNetworking"></option></select></label>
+        <label><span data-i18n="orLang"></span><select id="orLang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+        <label class="full"><span data-i18n="orSubject"></span><input id="orSubject"></label>
+        <label class="full"><span data-i18n="orBody"></span><textarea id="orBody" rows="12"></textarea></label>
+      </div>
+      <p class="note small">✋ <span data-i18n="orSendNote"></span></p>
+      <div class="row wrap">
+        <button id="orGmail" class="primary small" type="button" data-i18n="orGmail"></button>
+        <button id="orMailto" class="ghost small" type="button" data-i18n="orMailto"></button>
+        <button id="orCopy" class="ghost small" type="button" data-i18n="orCopy"></button>
+        <button id="orWa" class="ghost small" type="button" data-i18n="orWa"></button>
+      </div>
+      <div class="row wrap">
+        <button id="orAi" class="ghost small" type="button" data-i18n="orAiCover"></button>
+        <button id="orUseCover" class="ghost small" type="button" data-i18n="orUseAsCover"></button>
+      </div>
+      <p id="orStatus" class="status" role="status" aria-live="polite"></p>
+      <h2 data-i18n="orSummaryTitle"></h2>
+      <p class="muted small" data-i18n="orSummaryHint"></p>
+      <div class="row">
+        <input id="orMyWa" data-i18n-placeholder="orMyWa" dir="ltr" inputmode="tel">
+        <button id="orSummary" class="ghost" type="button" data-i18n="orSummaryBtn"></button>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="panel" role="tabpanel" hidden>
+      <h2 data-i18n="stTitle"></h2>
+      <div class="grid">
+        <label><span data-i18n="stLanguage"></span><select id="stLang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+        <label><span data-i18n="stTheme"></span><select id="stTheme"><option value="system" data-i18n="thSystem"></option><option value="light" data-i18n="thLight"></option><option value="dark" data-i18n="thDark"></option></select></label>
+        <label><span data-i18n="stGoal"></span><input id="stGoal" type="number" min="1" max="50" dir="ltr"></label>
+        <label><span data-i18n="stReminder"></span><input id="stReminder" type="number" min="0" max="60" dir="ltr"></label>
+      </div>
+      <h3 data-i18n="stAutofill"></h3>
+      <label class="check"><input id="stOverwrite" type="checkbox"> <span data-i18n="stOverwrite"></span></label>
+      <div class="row"><span class="small" data-i18n="stAts"></span><button id="stAtsBtn" class="ghost small" type="button" data-i18n="stAtsBtn"></button></div>
+      <p class="muted small" data-i18n="stShortcut"></p>
+
+      <h3 data-i18n="stAi"></h3>
+      <label class="check"><input id="aiEnabled" type="checkbox"> <span data-i18n="stAiEnable"></span></label>
+      <div class="grid">
+        <label class="full"><span data-i18n="stAiBase"></span><input id="aiBase" type="url" dir="ltr" placeholder="https://api.openai.com/v1"></label>
+        <label><span data-i18n="stAiKey"></span><input id="aiKey" type="password" dir="ltr" autocomplete="off"></label>
+        <label><span data-i18n="stAiModel"></span><input id="aiModel" dir="ltr" placeholder="gpt-4o-mini"></label>
+      </div>
+      <p class="muted small"><span data-i18n="stAiNote"></span> <span data-i18n="stAiPerm"></span></p>
+      <div class="row"><button id="aiTest" class="ghost small" type="button" data-i18n="stAiTest"></button><span id="aiStatus" class="small" role="status"></span></div>
+
+      <h3 data-i18n="stData"></h3>
+      <div class="row wrap">
+        <button id="stExport" class="ghost small" type="button" data-i18n="stExportAll"></button>
+        <label class="ghost small button"><input id="stImport" type="file" accept=".json,application/json" hidden><span data-i18n="stImportAll"></span></label>
+        <button id="stDelete" class="danger small" type="button" data-i18n="stDeleteAll"></button>
+      </div>
+      <p id="stStatus" class="status" role="status" aria-live="polite"></p>
+      <h3 data-i18n="stPrivacy"></h3>
+      <p class="small" data-i18n="stPrivacyText"></p>
+      <p class="small"><a href="help.html" target="_blank" data-i18n="stHelp"></a> · <a href="privacy.html" target="_blank" data-i18n="stPrivacyPolicy"></a> · <span id="versionText" class="muted"></span></p>
+    </section>
+  </main>
+
+  <footer class="fillbar">
+    <button id="fillBtn" class="primary wide" type="button">✦ <span data-i18n="fillBtn"></span></button>
+    <button id="grantBtn" class="ghost wide" type="button" hidden data-i18n="fillGrant"></button>
+    <p id="fillStatus" class="small status" role="status" aria-live="polite" data-i18n="fillHint"></p>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
