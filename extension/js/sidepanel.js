@@ -32,7 +32,7 @@ function h(tag, attrs = {}, ...kids) {
 
 const state = {
   dict: null, starterBoards: [], profile: {}, keywords: [], locations: ['saudi', 'remote'], tracker: [], settings: { ...DEFAULT_SETTINGS },
-  customBoards: [], removedBoards: [], jobsCache: null, rawJobs: null, onboardingDone: false, trFilter: 'all', pendingOrigin: null, fetching: false,
+  customBoards: [], removedBoards: [], jobsCache: null, rawJobs: null, onboardingDone: false, trFilter: 'all', pendingOrigin: null, fetching: false, boardCache: new Map(),
 };
 
 function status(el, msg, kind = '') {
@@ -359,7 +359,14 @@ async function doFetchJobs() {
   const plan = planFetches(activeBoards(), selectedLocations());
   status('#jobsStatus', t('fetching', { done: 0, total: plan.length }));
   try {
-    const res = await fetchBoards(plan, { concurrency: 6, onProgress: (d, total) => status('#jobsStatus', t('fetching', { done: d, total })) });
+    // Re-use boards fetched in the last 30 minutes (polite to the public APIs, faster for the user).
+    const key = (b) => `${b.provider}:${b.token}:${b.opts?.country || ''}`;
+    const fresh = Date.now() - 30 * 60 * 1000;
+    const cached = plan.filter((b) => (state.boardCache.get(key(b))?.at || 0) > fresh).map((b) => state.boardCache.get(key(b)).result);
+    const todo = plan.filter((b) => !((state.boardCache.get(key(b))?.at || 0) > fresh));
+    const got = await fetchBoards(todo, { concurrency: 6, onProgress: (d) => status('#jobsStatus', t('fetching', { done: d + cached.length, total: plan.length })) });
+    got.forEach((r, i) => { if (!r.error) state.boardCache.set(key(todo[i]), { at: Date.now(), result: r }); });
+    const res = [...cached, ...got];
     state.rawJobs = res.flatMap((r) => r.jobs);
     const errors = res.filter((r) => r.error).length;
     state.fetching = false;

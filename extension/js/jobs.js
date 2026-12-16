@@ -91,7 +91,7 @@ export async function fetchBoard(board, opts = {}) {
 }
 
 /** Fetch many boards with limited concurrency; calls onProgress(done, total). */
-export async function fetchBoards(boards, { concurrency = 6, perProvider = { smartrecruiters: 2 }, onProgress, ...opts } = {}) {
+export async function fetchBoards(boards, { concurrency = 6, perProvider = { smartrecruiters: 2, greenhouse: 3, lever: 3 }, onProgress, ...opts } = {}) {
   const results = new Array(boards.length);
   const active = {};
   let next = 0, done = 0;

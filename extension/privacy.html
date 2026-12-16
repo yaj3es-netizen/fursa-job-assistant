@@ -13,9 +13,9 @@ that <strong>your data stays on your device</strong>.</p>
 <ul>
 <li>Fursa has <strong>no servers, no user accounts, no analytics, no
 advertising and no tracking</strong>.</li>
-<li>Everything you enter (your CV text, profile, keywords, tracked
-applications, settings) is stored <strong>only in your browser</strong>
-using <code>chrome.storage.local</code>.</li>
+<li>Everything you enter (your profile, keywords, tracked applications,
+settings) is stored <strong>only in your browser</strong> using
+<code>chrome.storage.local</code>.</li>
 <li>Your CV file is read <strong>locally</strong> in your browser. It is
 never uploaded by Fursa.</li>
 <li>Fursa <strong>never sends emails or WhatsApp messages for
@@ -38,9 +38,9 @@ only an API key you provide.</li>
 </thead>
 <tbody>
 <tr class="odd">
-<td>CV file and the text extracted from it</td>
-<td>Text is kept in <code>chrome.storage.local</code>. The file itself
-is not stored.</td>
+<td>CV file</td>
+<td>Neither the file nor its full text is stored. Only the profile
+fields extracted from it (below) are kept.</td>
 <td>Nobody (parsed locally with pdf.js / mammoth.js)</td>
 </tr>
 <tr class="even">
@@ -153,9 +153,9 @@ href="https://github.com/yaj3es-netizen/fursa-job-assistant/issues">https://gith
 <ul>
 <li>لا تملك فرصة خوادم ولا حسابات مستخدمين، ولا تستخدم أدوات تحليل أو
 إعلانات أو تتبّع.</li>
-<li>كل ما تُدخله (نص السيرة الذاتية، الملف الشخصي، الكلمات، الطلبات،
-الإعدادات) يُحفظ في متصفحك فقط عبر
-<code>chrome.storage.local</code>.</li>
+<li>كل ما تُدخله (الملف الشخصي، الكلمات، الطلبات، الإعدادات) يُحفظ في
+متصفحك فقط عبر <code>chrome.storage.local</code>، ولا يُحفظ ملف السيرة
+نفسه.</li>
 <li>تُقرأ سيرتك الذاتية على جهازك ولا تُرفع إلى أي مكان.</li>
 <li>لا ترسل فرصة أي بريد أو رسالة واتساب نيابةً عنك؛ تفتح مسودة فقط وأنت
 من يرسلها.</li>

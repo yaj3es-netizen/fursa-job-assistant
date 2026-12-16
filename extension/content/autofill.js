@@ -210,6 +210,9 @@
     } catch (_) { /* ignore */ }
   }
 
+  /** Toast helper used by the extension after summing results across frames. */
+  globalThis.__fursaToast = function (text, lang) { if (window === window.top) showToast(text, lang); };
+
   /**
    * Fill the current document. Returns a summary; never submits.
    * @param {object} profile – the user's Fursa profile

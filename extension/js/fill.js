@@ -38,19 +38,27 @@ export async function fillTab(tab, profile, { lang = 'en', overwrite = false, to
   const p = profileForFill(profile, lang);
   let results = [];
   try {
+    // Fill every accessible frame silently, then show ONE summary toast in the top frame (forms often live in iframes).
     results = await chrome.scripting.executeScript({
       target,
       func: (prof, opts) => (globalThis.__fursaAutofill ? globalThis.__fursaAutofill(prof, opts) : null),
-      args: [p, { lang, overwrite, toast, toastNone, toastBlocked }],
+      args: [p, { lang, overwrite, silent: true }],
     });
   } catch (e) {
     return { ok: false, noAccess: true, error: e.message };
   }
   const rs = results.map((r) => r.result).filter(Boolean);
-  if (rs.some((r) => r.blocked)) return { ok: false, blocked: true };
+  const blocked = rs.some((r) => r.blocked);
   const filled = rs.reduce((a, r) => a + (r.filled || 0), 0);
   const platform = (rs.find((r) => r.filled) || rs[0] || {}).platform || 'generic';
-  return { ok: true, filled, platform };
+  const msg = blocked ? toastBlocked : filled ? (toast || '{n} fields filled – please review and submit.').replace('{n}', String(filled)) : toastNone;
+  if (msg) {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: (m, l) => globalThis.__fursaToast && globalThis.__fursaToast(m, l), args: [msg, lang] });
+    } catch (_) { /* toast is best-effort */ }
+  }
+  if (blocked) return { ok: false, blocked: true };
+  return { ok: true, filled, platform, frames: rs.length };
 }
 
 export function originOf(url) {

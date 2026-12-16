@@ -58,6 +58,17 @@ async function main() {
     page.on('pageerror', (e) => consoleErrors.push(`[${label}] pageerror: ${e.message}`));
   };
   for (const pat of EXTERNAL) await ctx.route(pat, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
+  // Job APIs: recorded responses by default (deterministic, and polite to the public APIs); E2E_LIVE=1 hits the real APIs.
+  const LIVE = !!process.env.E2E_LIVE;
+  if (!LIVE) {
+    const api = (f) => fs.readFileSync(path.join(here, 'fixtures/api', f), 'utf8');
+    const starter = JSON.parse(fs.readFileSync(path.join(EXT, 'data/boards.json'), 'utf8')).boards.map((b) => b.token.toLowerCase());
+    const known = (tok) => starter.includes(tok.toLowerCase());
+    await ctx.route('https://boards-api.greenhouse.io/**', (r) => { const tok = r.request().url().split('/boards/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'tamara' ? api('greenhouse-sample.json') : '{"jobs":[]}' } : { status: 404, body: '' }); });
+    await ctx.route('https://api.lever.co/**', (r) => { const tok = r.request().url().split('/postings/')[1].split('?')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'palantir' ? api('lever-palantir.json') : '[]' } : { status: 404, body: '' }); });
+    await ctx.route('https://api.smartrecruiters.com/**', (r) => { const u = r.request().url(); const tok = u.split('/companies/')[1].split('/')[0]; r.fulfill(known(tok) ? { status: 200, contentType: 'application/json', body: tok === 'DeliveryHero' && u.includes('country=sa') ? api('smartrecruiters-deliveryhero-sa.json') : '{"content":[],"totalFound":0}' } : { status: 404, body: '' }); });
+  }
+  check(`job APIs mode: ${LIVE ? 'LIVE network' : 'recorded fixtures'}`, true);
 
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 20000 });
@@ -261,6 +272,23 @@ async function main() {
     const filledCount = await F.$$eval('[data-fursa-filled]', (e) => e.length);
     check(`extension autofill via chrome.scripting: ${fixture}`, res.ok && res.filled >= 4 && filledCount === res.filled && !(await F.evaluate(() => window.__submitted)), JSON.stringify(res));
     if (fixture === 'greenhouse.html') check('greenhouse cover letter from default template', (await F.inputValue('#cover_letter_text')).length > 50);
+    await F.close();
+  }
+  // Embedded application form inside an iframe (common for Greenhouse embeds): fills the frame, one toast on top
+  {
+    const F = await ctx.newPage();
+    watch(F, 'embed.html');
+    await F.goto(`${base}/embed.html`);
+    await F.frameLocator('#app').locator('#first_name').waitFor();
+    const res = await P.evaluate(async (url) => {
+      const { fillTab } = await import('./js/fill.js');
+      const [tab] = await chrome.tabs.query({ url });
+      const { profile } = await chrome.storage.local.get('profile');
+      return fillTab(tab, profile, { lang: 'en', toast: '{n} fields filled – please review and submit.', toastNone: 'none' });
+    }, `${base}/embed.html`);
+    const inner = await F.frameLocator('#app').locator('#email').inputValue();
+    const toastText = await F.evaluate(() => document.getElementById('fursa-toast-host')?.shadowRoot.textContent || '');
+    check('autofill inside iframe + single summary toast in top frame', res.ok && res.filled >= 6 && inner === 'sara.qahtani@example.com' && toastText.includes(`${res.filled} fields filled`), JSON.stringify(res) + ' ' + toastText);
     await F.close();
   }
   // Blocked board: no injection at all

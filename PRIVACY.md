@@ -7,7 +7,7 @@ Fursa helps job seekers find jobs, broaden search keywords in Arabic and English
 ## 1. Summary
 
 - Fursa has **no servers, no user accounts, no analytics, no advertising and no tracking**.
-- Everything you enter (your CV text, profile, keywords, tracked applications, settings) is stored **only in your browser** using `chrome.storage.local`.
+- Everything you enter (your profile, keywords, tracked applications, settings) is stored **only in your browser** using `chrome.storage.local`.
 - Your CV file is read **locally** in your browser. It is never uploaded by Fursa.
 - Fursa **never sends emails or WhatsApp messages for you**. It only opens a draft (Gmail compose, your email app, or WhatsApp) that you review and send yourself.
 - Fursa **never submits job applications**. Autofill only fills fields when you press the button or the keyboard shortcut, and you review and press Submit.
@@ -17,7 +17,7 @@ Fursa helps job seekers find jobs, broaden search keywords in Arabic and English
 
 | Data | Where it is kept | Who it is sent to |
 |---|---|---|
-| CV file and the text extracted from it | Text is kept in `chrome.storage.local`. The file itself is not stored. | Nobody (parsed locally with pdf.js / mammoth.js) |
+| CV file | Neither the file nor its full text is stored. Only the profile fields extracted from it (below) are kept. | Nobody (parsed locally with pdf.js / mammoth.js) |
 | Profile (name, email, phone, city, nationality, ID/Iqama type, notice period, expected salary, education, GPA, skills, experience, links, optional gender, cover letter) | `chrome.storage.local` | Only to the web page **you** choose to autofill, at the moment you press "Fill form" |
 | Keywords and chosen locations | `chrome.storage.local` | Put into search URLs **you** open (for example a LinkedIn or Bayt search page) |
 | Tracked applications, notes, reminders | `chrome.storage.local` | Nobody |
@@ -74,7 +74,7 @@ Questions or requests: open an issue at <https://github.com/yaj3es-netizen/fursa
 ## سياسة الخصوصية (ملخص بالعربية)
 
 - لا تملك فرصة خوادم ولا حسابات مستخدمين، ولا تستخدم أدوات تحليل أو إعلانات أو تتبّع.
-- كل ما تُدخله (نص السيرة الذاتية، الملف الشخصي، الكلمات، الطلبات، الإعدادات) يُحفظ في متصفحك فقط عبر `chrome.storage.local`.
+- كل ما تُدخله (الملف الشخصي، الكلمات، الطلبات، الإعدادات) يُحفظ في متصفحك فقط عبر `chrome.storage.local`، ولا يُحفظ ملف السيرة نفسه.
 - تُقرأ سيرتك الذاتية على جهازك ولا تُرفع إلى أي مكان.
 - لا ترسل فرصة أي بريد أو رسالة واتساب نيابةً عنك؛ تفتح مسودة فقط وأنت من يرسلها.
 - لا ترسل فرصة طلبات التوظيف أبدًا؛ التعبئة تعمل عند ضغطك فقط، وأنت تراجع وتضغط «إرسال».
