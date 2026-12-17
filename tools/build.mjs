@@ -21,9 +21,11 @@ const size = fs.statSync(zip).size;
 const problems = [];
 if (!listing.includes('manifest.json')) problems.push('manifest.json not at zip root');
 if (listing.some((f) => /^(tests|node_modules|tools|store)\//.test(f) || /\.(map|md)$/.test(f))) problems.push('dev files inside zip');
-for (const need of ['background.js', 'sidepanel.html', 'content/autofill.js', 'lib/pdfjs/pdf.min.mjs', 'lib/pdfjs/pdf.worker.min.mjs', 'lib/mammoth.browser.min.js', '_locales/en/messages.json', '_locales/ar/messages.json', 'data/keywords.json', 'data/boards.json', 'icons/icon128.png', 'privacy.html', 'help.html', 'onboarding.html']) if (!listing.includes(need)) problems.push(`missing ${need}`);
+for (const need of ['background.js', 'sidepanel.html', 'content/autofill.js', 'content/textmatch.js', 'js/ai.js', 'js/answers.js', 'js/kit.js', 'js/nudge.js', 'lib/pdfjs/pdf.min.mjs', 'lib/pdfjs/pdf.worker.min.mjs', 'lib/mammoth.browser.min.js', '_locales/en/messages.json', '_locales/ar/messages.json', 'data/keywords.json', 'data/boards.json', 'icons/icon128.png', 'privacy.html', 'help.html', 'onboarding.html']) if (!listing.includes(need)) problems.push(`missing ${need}`);
 if (size > 2 * 1024 * 1024) problems.push(`zip too large: ${size}`);
 const sha = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
-fs.writeFileSync(path.join(dist, 'SHA256SUMS.txt'), `${sha}  fursa-${version}.zip\n`);
+// one line per released zip (older releases stay listed)
+const sums = fs.readdirSync(dist).filter((f) => /^fursa-\d+\.\d+\.\d+\.zip$/.test(f)).sort().map((f) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(dist, f))).digest('hex')}  ${f}`);
+fs.writeFileSync(path.join(dist, 'SHA256SUMS.txt'), sums.join('\n') + '\n');
 console.log(JSON.stringify({ zip: path.relative(root, zip), files: listing.length, bytes: size, sha256: sha, problems }, null, 2));
 if (problems.length) process.exit(1);

@@ -183,6 +183,7 @@ Object.assign(STRINGS.en, {
   aiChromeLabel: 'Chrome built-in AI (on this device, free, no key)', aiStatus_available: 'Ready ✓', aiStatus_downloadable: 'Available – downloads on first use', aiStatus_downloading: 'Downloading…',
   aiStatus_unavailable: 'Not available on this device', aiStatus_missing: 'Not available in this Chrome version', 'aiStatus_unsupported-language': 'English only for now',
   aiKeyFor: 'API key', aiModelFor: 'Model', aiGetKey: 'Get a free key', aiFree_free: 'free tier', aiFree_trial: 'trial credit', aiFree_paid: 'paid', aiFree_unknown: 'your endpoint', aiBaseFor: 'Base URL',
+  aiErr_rate: 'busy or free limit reached', aiErr_auth: 'key rejected – check it', aiErr_server: 'service down', aiErr_timeout: 'too slow', aiErr_network: 'no connection', aiErr_empty: 'empty answer', aiErr_bad: 'model or request not accepted', aiErr_error: 'error',
   aiUsage: 'Used today: {n}', aiCooling: 'resting until {t}', aiTestAll: 'Test AI', aiOkFrom: 'AI works ✓ (answered by {p})', aiAllFail: 'No AI provider answered: {e}', aiKeyNote: 'Keys stay in this browser and are sent only to that provider, only when you use an AI button.',
 });
 
@@ -216,5 +217,6 @@ Object.assign(STRINGS.ar, {
   aiChromeLabel: 'ذكاء Chrome المدمج (على جهازك، مجاني، بلا مفتاح)', aiStatus_available: 'جاهز ✓', aiStatus_downloadable: 'متاح – يُنزَّل عند أول استخدام', aiStatus_downloading: 'جارٍ التنزيل…',
   aiStatus_unavailable: 'غير متاح على هذا الجهاز', aiStatus_missing: 'غير متاح في هذا الإصدار من Chrome', 'aiStatus_unsupported-language': 'بالإنجليزية فقط حاليًا',
   aiKeyFor: 'مفتاح API', aiModelFor: 'النموذج', aiGetKey: 'احصل على مفتاح مجاني', aiFree_free: 'مجاني', aiFree_trial: 'رصيد تجريبي', aiFree_paid: 'مدفوع', aiFree_unknown: 'خدمتك', aiBaseFor: 'رابط الخدمة',
+  aiErr_rate: 'مشغول أو انتهت الحصة المجانية', aiErr_auth: 'المفتاح مرفوض – تحقق منه', aiErr_server: 'الخدمة متوقفة', aiErr_timeout: 'بطيء جدًا', aiErr_network: 'لا يوجد اتصال', aiErr_empty: 'إجابة فارغة', aiErr_bad: 'النموذج أو الطلب غير مقبول', aiErr_error: 'خطأ',
   aiUsage: 'استُخدم اليوم: {n}', aiCooling: 'في استراحة حتى {t}', aiTestAll: 'اختبر الذكاء الاصطناعي', aiOkFrom: 'الذكاء الاصطناعي يعمل ✓ (أجاب {p})', aiAllFail: 'لم تُجب أي خدمة: {e}', aiKeyNote: 'المفاتيح تبقى في هذا المتصفح وتُرسل فقط للخدمة نفسها، وفقط عندما تستخدم زر الذكاء الاصطناعي.',
 });

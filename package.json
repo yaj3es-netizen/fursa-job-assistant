@@ -7,10 +7,11 @@
   "type": "module",
   "scripts": {
     "vendor": "node tools/vendor.mjs",
-    "test": "node tests/run-unit.mjs && node tests/e2e.mjs",
+    "test": "node tests/run-unit.mjs && node tests/e2e.mjs && node tests/e2e-v11.mjs",
     "test:unit": "node tests/run-unit.mjs",
     "test:e2e": "node tests/e2e.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "test:e2e11": "node tests/e2e-v11.mjs"
   },
   "devDependencies": {
     "mammoth": "^1.8.0",

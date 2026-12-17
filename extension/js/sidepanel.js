@@ -104,7 +104,7 @@ async function saveSettings(patch) {
 
 function renderAll() {
   applyI18n(document, getLang());
-  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus'].forEach((s) => status(s, ''));
+  ['#cvStatus', '#kwStatus', '#searchStatus', '#trStatus', '#orStatus', '#stStatus', '#boardStatus', '#aiStatus', '#homeStatus', '#kitStatus', '#ansStatus', '#nudgeStatus', '#wzCvStatus', '#wzStatus3'].forEach((s) => status(s, ''));
   $('#versionText').textContent = t('version', { v: chrome.runtime.getManifest().version });
   renderProfile();
   renderKeywords();
@@ -605,7 +605,7 @@ function renderProviders(usage) {
     const meta = [];
     if (u.counts && u.counts[pre.id]) meta.push(t('aiUsage', { n: u.counts[pre.id] }));
     if (u.cooldownUntil && u.cooldownUntil[pre.id] > Date.now()) meta.push(t('aiCooling', { t: new Date(u.cooldownUntil[pre.id]).toLocaleTimeString(getLang() === 'ar' ? 'ar-SA' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }));
-    if (u.lastError && u.lastError[pre.id]) meta.push(u.lastError[pre.id]);
+    if (u.lastError && u.lastError[pre.id]) { const kind = String(u.lastError[pre.id]).split(':')[0]; meta.push(t(`aiErr_${kind}`) !== `aiErr_${kind}` ? t(`aiErr_${kind}`) : u.lastError[pre.id]); }
     const dl = `models-${pre.id}`;
     return h('div', { class: 'prov', dataset: { prov: pre.id } },
       h('div', { class: 'head' },

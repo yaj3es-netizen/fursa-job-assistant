@@ -15,6 +15,18 @@ export const PROFILE = {
   coverLetter: 'Dear Hiring Team, I am excited to apply.',
 };
 
+// The user's own saved answers (answer bank), deliberately worded differently from the forms' questions.
+export const ANSWERS = [
+  { id: 'a1', q: 'Do you have a valid driving licence?', a: 'Yes' },
+  { id: 'a2', q: 'ما هي البرامج التي تجيدها؟', a: 'Excel; Power BI' },
+  { id: 'a3', q: 'Available start date', a: '2027-01-15' },
+  { id: 'a4', q: 'Preferred interview time', a: '10:30' },
+  { id: 'a5', q: 'Which languages do you speak?', a: 'Arabic, English' },
+  { id: 'a6', q: 'How many years of experience do you have?', a: '1' },
+  { id: 'a7', q: 'What is your English level?', a: 'Fluent' },
+  { id: 'a8', q: 'Tell us about yourself', a: 'I am a CS graduate who loves data.' },
+];
+
 export async function runAutofillTests() {
   const results = [];
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -28,6 +40,7 @@ export async function runAutofillTests() {
     await page.addScriptTag({ path: textmatch });
     await page.addScriptTag({ path: script });
     const res = await page.evaluate(([p, o]) => window.__fursaAutofill(p, o), [PROFILE, { lang: 'en', ...extra }]);
+    page.__errors = errors;
     await page.waitForTimeout(150);
     return { page, res, errors };
   }
@@ -97,6 +110,115 @@ export async function runAutofillTests() {
     check('arabic: no errors / not submitted', !errors.length && !(await page.evaluate(() => window.__submitted)), errors.join(';'));
     await page.close();
   }
+
+  // ---------------- v1.1: Google Forms clone (Arabic + English questions, ARIA radios/checkboxes/listbox, date/time) ----------------
+  {
+    const { page, res, errors } = await fillOn('google-form.html', { answers: ANSWERS, lang: 'ar' });
+    const a = await page.evaluate(() => window.answers());
+    check('gforms: platform detected', res.platform === 'googleforms', res.platform);
+    check('gforms: Arabic + English text questions (name/email/phone)', a.name === PROFILE.name && a.email === PROFILE.email && a.phone === PROFILE.phone, JSON.stringify(a));
+    check('gforms: ARIA listbox dropdown → الرياض (Riyadh in Arabic)', a.city === 'الرياض', a.city);
+    check('gforms: ARIA radio from profile (relocate → نعم)', a.relocate === 'نعم', a.relocate);
+    check('gforms: ARIA radio from answer bank (licence → Yes)', a.licence === 'Yes', a.licence);
+    check('gforms: ARIA checkboxes from answer bank (Excel + Power BI only)', JSON.stringify(a.tools) === '["Excel","Power BI"]', JSON.stringify(a.tools));
+    check('gforms: date + time fields from answer bank', a.date === '2027-01-15' && a.time === '10:30', `${a.date} ${a.time}`);
+    check('gforms: open question gets cover letter; unrelated question untouched', a.why.startsWith('Dear') && a.colour === '', JSON.stringify(a));
+    check('gforms: consent checkbox NEVER ticked', a.consent === 'false', a.consent);
+    check('gforms: never clicks Next/Submit', !(await page.evaluate(() => window.__submitted || window.__next)));
+    check('gforms: answers used are reported', ['a1', 'a2', 'a3', 'a4'].every((id) => res.answersUsed.includes(id)), JSON.stringify(res.answersUsed));
+    check('gforms: no page errors', errors.length === 0, errors.join('; '));
+    // re-run keeps the user's choice
+    await page.click('#q-relocate [data-value="لا"]');
+    await page.evaluate(([p, an]) => window.__fursaAutofill(p, { answers: an, silent: true }), [PROFILE, ANSWERS]);
+    check('gforms: re-run keeps the user’s own radio choice', (await page.evaluate(() => window.answers().relocate)) === 'لا');
+    await page.close();
+  }
+  // ---------------- v1.1: Microsoft Forms clone ----------------
+  {
+    const { page, res, errors } = await fillOn('ms-form.html', { answers: ANSWERS });
+    const a = await page.evaluate(() => window.answers());
+    check('msforms: platform detected', res.platform === 'msforms', res.platform);
+    check('msforms: text questions by title (first/last/mobile)', a.first === 'Sara' && a.last === 'Al-Qahtani' && a.phone === PROFILE.phone, JSON.stringify(a));
+    check('msforms: choice (radio) → Bachelor from “BSc Computer Science”', a.qual === 'Bachelor', a.qual);
+    check('msforms: multi choice (checkbox) from answer bank → Arabic + English', JSON.stringify(a.langs) === '["Arabic","English"]', JSON.stringify(a.langs));
+    check('msforms: dropdown (combobox → listbox) → Saudi', a.nat === 'Saudi', a.nat);
+    check('msforms: years of experience from answer bank', a.years === '1', a.years);
+    check('msforms: no invented graduation date; open project question left for the user/AI', a.grad === '' && a.project === '', JSON.stringify(a));
+    check('msforms: not submitted / no errors', !(await page.evaluate(() => window.__submitted)) && !errors.length, errors.join(';'));
+    await page.close();
+  }
+  // ---------------- v1.1: generic custom widgets (shadow DOM, contenteditable, ARIA combobox, switch, same-origin iframe, Arabic labels) ----------------
+  {
+    const { page, res, errors } = await fillOn('widgets.html', { answers: ANSWERS, lang: 'ar' });
+    const a = await page.evaluate(() => window.answers());
+    check('widgets: open shadow DOM inputs (Arabic labels)', a.name === PROFILE.name && a.email === PROFILE.email && a.motivation.startsWith('Dear'), JSON.stringify(a));
+    check('widgets: contenteditable (role=textbox) from answer bank', a.about === 'I am a CS graduate who loves data.', a.about);
+    check('widgets: editable ARIA combobox picks suggestion الرياض', a.city === 'الرياض' && a.cityChosen === 'الرياض', `${a.city} / ${a.cityChosen}`);
+    check('widgets: role=switch turned on from answer bank (licence)', a.licence === 'true', a.licence);
+    check('widgets: same-origin iframe fields (phone + experience)', a.phone === PROFILE.phone && a.years === '1', JSON.stringify(a));
+    check('widgets: not submitted / no errors', !(await page.evaluate(() => window.__submitted)) && !errors.length, errors.join(';'));
+    await page.close();
+  }
+  // ---------------- v1.1: multi-step SPA wizard + auto-fill each step + answer capture ----------------
+  {
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(fx('wizard.html'));
+    await page.addScriptTag({ path: textmatch });
+    await page.addScriptTag({ path: script });
+    const r1 = await page.evaluate(([p, an]) => window.__fursaAutofill(p, { answers: an, capture: 'auto', silent: true }).then((r) => { window.__fursaWatch(p, { answers: an, capture: 'auto', toastStep: '{n} new' }); return r; }), [PROFILE, ANSWERS]);
+    const s1 = await page.evaluate(() => ({ ...window.state }));
+    check('wizard: step 1 filled (React-like state via events)', r1.filled === 3 && s1.first === 'Sara' && s1.email === PROFILE.email, JSON.stringify(s1));
+    await page.click('#next');
+    await page.waitForFunction(() => window.state.salary !== '', null, { timeout: 5000 }).catch(() => {});
+    const s2 = await page.evaluate(() => ({ ...window.state }));
+    check('wizard: step 2 auto-filled after Next (city, Workday-style dropdown, salary)', s2.city === 'Riyadh' && s2.country === 'Saudi Arabia' && s2.salary === '9000', JSON.stringify(s2));
+    await page.click('#next');
+    await page.waitForFunction(() => window.state.english !== '', null, { timeout: 5000 }).catch(() => {});
+    const s3 = await page.evaluate(() => ({ ...window.state }));
+    check('wizard: step 3 auto-filled (cover letter + answer bank)', s3.why.startsWith('Dear') && s3.english === 'Fluent', JSON.stringify(s3));
+    check('wizard: step toast shown in the page', (await page.evaluate(() => document.getElementById('fursa-toast-host')?.shadowRoot.textContent || '')).includes('new'));
+    check('wizard: Fursa never pressed Next/Submit itself (step 3 reached only by test clicks; not submitted)', s3.step === 3 && !(await page.evaluate(() => window.__submitted)));
+    // the user answers a new question Fursa could not fill → captured (consent: auto)
+    await page.evaluate(() => { const l = document.createElement('label'); l.htmlFor = 'extra'; l.textContent = 'Are you willing to work weekends?'; const i = document.createElement('input'); i.id = 'extra'; document.getElementById('app').append(l, i); });
+    await page.waitForTimeout(900);
+    await page.click('#extra');
+    await page.keyboard.type('Yes, when needed');
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(200);
+    const cap = await page.evaluate(() => window.__fursaCaptured || []);
+    check('capture: the user’s own answer to a new question is offered to the answer bank', cap.length === 1 && cap[0].q === 'Are you willing to work weekends?' && cap[0].a === 'Yes, when needed', JSON.stringify(cap));
+    // private data is never captured
+    await page.evaluate(() => { const l = document.createElement('label'); l.htmlFor = 'nid'; l.textContent = 'National ID number'; const i = document.createElement('input'); i.id = 'nid'; document.getElementById('app').append(l, i); });
+    await page.waitForTimeout(900);
+    await page.click('#nid'); await page.keyboard.type('1012345678'); await page.keyboard.press('Tab'); await page.waitForTimeout(150);
+    check('capture: ID numbers are never captured', (await page.evaluate(() => (window.__fursaCaptured || []).length)) === 1);
+    check('watch: can be turned off', (await page.evaluate(() => { window.__fursaUnwatch(); return window.__fursaWatching(); })) === false);
+    check('wizard: no page errors', !errors.length, errors.join(';'));
+    await page.close();
+  }
+  // ---------------- v1.1: ask-before-saving prompt + AI draft placement ----------------
+  {
+    const { page } = await fillOn('ms-form.html', { answers: [], capture: 'ask', silent: true });
+    await page.click('#m-project');
+    await page.keyboard.type('I built a dashboard for my university.');
+    await page.keyboard.press('Tab');
+    await page.waitForSelector('#fursa-ask-host', { state: 'attached', timeout: 3000 }).catch(() => {});
+    const askText = await page.evaluate(() => document.getElementById('fursa-ask-host')?.shadowRoot.textContent || '');
+    check('capture (ask): page shows “Save this answer?” prompt first', askText.includes('Save this answer') && !(await page.evaluate(() => (window.__fursaCaptured || []).length)), askText);
+    await page.click('#fursa-ask-host >> text=Save this answer');
+    const cap = await page.evaluate(() => window.__fursaCaptured || []);
+    check('capture (ask): saved only after the user clicks Save', cap.length === 1 && cap[0].q.startsWith('Tell us about a project'), JSON.stringify(cap));
+    await page.close();
+    const p2 = (await fillOn('ms-form.html', { answers: [], silent: true })).page;
+    const qs = await p2.evaluate(() => window.__fursaOpenQuestions(5));
+    check('AI drafts: open questions detected (not profile fields)', qs.length === 1 && /project/.test(qs[0].q), JSON.stringify(qs));
+    await p2.evaluate((id) => window.__fursaPutDraft(id, 'DRAFT: I built a Power BI dashboard.'), qs[0].id);
+    const d = await p2.evaluate(() => ({ v: document.getElementById('m-project').value, draft: document.getElementById('m-project').hasAttribute('data-fursa-draft') }));
+    check('AI drafts: placed in the field and highlighted as a draft for review', d.v.startsWith('DRAFT') && d.draft, JSON.stringify(d));
+    await p2.close();
+  }
   // Blocked job board host (simulated via route on a linkedin.com URL)
   {
     const page = await ctx.newPage();
@@ -107,6 +229,7 @@ export async function runAutofillTests() {
     const res = await page.evaluate((p) => window.__fursaAutofill(p, {}), PROFILE);
     const val = await page.inputValue('#e');
     check('blocked: refuses on linkedin.com', res.blocked === true && val === '', JSON.stringify(res));
+    check('blocked: step watcher refuses on linkedin.com', (await page.evaluate((p) => window.__fursaWatch(p, {}), PROFILE)).blocked === true);
     await page.close();
   }
   await browser.close();

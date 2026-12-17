@@ -387,6 +387,12 @@ await test('vendored libraries pinned with licenses', () => {
   for (const f of [`pdfjs-dist-${v['pdfjs-dist']}-LICENSE.txt`, `mammoth-${v.mammoth}-LICENSE.txt`]) { assert.ok(fs.existsSync(path.join(root, 'licenses', f))); assert.ok(fs.existsSync(path.join(ext, 'licenses', f))); }
 });
 
+// ---------------- v1.1: text matching, answer bank, AI rotation, kit, nudge ----------------
+{
+  const { runV11 } = await import('./unit-v11.mjs');
+  await runV11(test, assert, { ext });
+}
+
 // ---------------- Autofill (browser-backed, but runs standalone without the extension) ----------------
 try {
   const { runAutofillTests } = await import('./autofill.test.mjs');

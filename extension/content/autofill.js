@@ -670,13 +670,13 @@
     for (const u of collect(true)) {
       if (out.length >= limit) break;
       const el = u.el;
-      if (!el || !(u.kind === 'editable' || (u.kind === 'text' && (isTA(el) || (el.maxLength === -1 || el.maxLength > 150))))) continue;
+      if (!el || !(u.kind === 'editable' || (u.kind === 'text' && (isTA(el) || el.maxLength === -1 || el.maxLength > 150)))) continue;
       if (!visible(el) || (isEditable(el) ? textOf(el) : el.value).trim()) continue;
       const q = questionOf(el) || describe(el);
       if (!q || q.length < 8) continue;
       const k = keyFor(el, q);
       if (k && k !== 'coverLetter') continue;
-      if (!(isTA(el)) && !isEditable(el) && !/\?|؟|why|describe|explain|tell|لماذا|اشرح|صف|تحدث/i.test(q)) continue;
+      if (!isTA(el) && !isEditable(el) && !/\b(why|describe|explain|tell us|motivat)|لماذا|اشرح|صف|تحدث|عرّف|عرف/i.test(q)) continue;
       const id = `fq${Math.random().toString(36).slice(2, 9)}`;
       el.setAttribute('data-fursa-qid', id);
       out.push({ id, q: q.slice(0, 300) });

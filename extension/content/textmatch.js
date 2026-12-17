@@ -29,13 +29,13 @@
 
   const STOP = new Set(('a an the of to in on for and or with is are was be been do does did you your yours i me my we our us it this that these those ' +
     'what which who whom how why when where please kindly any have has had will would can could should may there here if as at by from about ' +
-    'ما ماذا هل هو هي في من على الي الى عن او و ان انت انتي لديك لدي هذا هذه ذلك التي الذي يرجي الرجاء رجاء كيف متي اين اي مع ثم قد لا نعم كم لك لكم').split(/\s+/).map(normalize));
+    'ما ماذا هل هو هي في من على الي الى عن او و ان انت انتي لديك لدي هذا هذه ذلك التي الذي يرجي الرجاء رجاء كيف متي اين اي مع ثم قد لا نعم كم لك لكم نقاط نقطه').split(/\s+/).map(normalize));
 
   // Light bilingual concept map: Arabic (normalised) and English variants -> one canonical token, so a question saved in one
   // language can match the same question asked in the other.
   const CONCEPTS = {
     salary: ['salary', 'salaries', 'pay', 'compensation', 'wage', 'راتب', 'الراتب', 'رواتب', 'الاجر', 'اجر'],
-    expected: ['expected', 'expectation', 'expectations', 'desired', 'المتوقع', 'متوقع', 'المتوقعه', 'تتوقع'],
+    expected: ['expected', 'expect', 'expecting', 'expectation', 'expectations', 'desired', 'المتوقع', 'متوقع', 'المتوقعه', 'تتوقع'],
     notice: ['notice', 'الاشعار', 'اشعار', 'الانذار'],
     start: ['start', 'join', 'joining', 'المباشره', 'مباشره', 'تبدا', 'البدء', 'الالتحاق'],
     relocate: ['relocate', 'relocation', 'move', 'الانتقال', 'انتقال', 'للانتقال'],
@@ -47,8 +47,8 @@
     company: ['company', 'organization', 'organisation', 'employer', 'الشركه', 'شركه', 'شركتنا', 'شركتكم', 'الجهه', 'المنظمه'],
     role: ['role', 'position', 'job', 'vacancy', 'الوظيفه', 'وظيفه', 'المنصب', 'الدور'],
     yourself: ['yourself', 'about', 'introduce', 'نفسك', 'عنك', 'عرف', 'نبذه'],
-    strength: ['strength', 'strengths', 'strong', 'قوه', 'القوه', 'نقاط'],
-    weakness: ['weakness', 'weaknesses', 'ضعف', 'الضعف'],
+    strength: ['strength', 'strengths', 'strong', 'قوه', 'القوه', 'قوتك', 'قوتي'],
+    weakness: ['weakness', 'weaknesses', 'ضعف', 'الضعف', 'ضعفك', 'ضعفي'],
     english: ['english', 'الانجليزيه', 'الانجليزي', 'انجليزي', 'الانكليزيه'],
     arabic: ['arabic', 'العربيه', 'عربي'],
     language: ['language', 'languages', 'لغه', 'اللغه', 'اللغات', 'لغات'],
