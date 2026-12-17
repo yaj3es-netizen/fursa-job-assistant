@@ -1,8 +1,8 @@
 {
   "name": "fursa-job-assistant",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Fursa (فرصة) – bilingual job-seeker Chrome extension. Dev tooling only; the extension itself has no build step.",
+  "description": "Fursa (\u0641\u0631\u0635\u0629) \u2013 bilingual job-seeker Chrome extension. Dev tooling only; the extension itself has no build step.",
   "license": "MIT",
   "type": "module",
   "scripts": {

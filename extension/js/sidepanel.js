@@ -3,14 +3,16 @@ import { t, setLang, getLang, applyI18n, detectLang } from './i18n.js';
 import { load, save, getSettings, clearAll, exportAll, importAll, DEFAULT_SETTINGS } from './storage.js';
 import { parseCvText, hasArabic } from './parser.js';
 import { extractTextFromFile } from './extract.js';
-import { expandKeywords, synonymsFor, toEnglish, parseAiKeywords, norm } from './keywords.js';
+import { expandKeywords, synonymsFor, toEnglish, parseAiKeywords, norm, scoreFamilies } from './keywords.js';
 import { buildSearchUrls, BOARD_LABELS, gmailComposeUrl, mailtoUrl, whatsappUrl, isBlockedUrl } from './urls.js';
 import { fetchBoards, planFetches, fetchBoard, parseBoardInput, PROVIDERS } from './jobs.js';
 import { filterAndRank } from './match.js';
-import { STATUSES, addJob, setStatus, updateJob, removeJob, isTracked, appliedOn, countsByStatus, toCSV, fromCSV, mergeImport } from './tracker.js';
+import { STATUSES, addJob, setStatus, updateJob, removeJob, isTracked, appliedOn, countsByStatus, toCSV, fromCSV, mergeImport, dueFollowUps } from './tracker.js';
 import { renderTemplate, jobShareText, dailySummaryText, defaultCoverLetter } from './outreach.js';
-import { aiExpandKeywords, aiCoverLetter, aiTest, originPattern } from './ai.js';
-import { fillTab, getActiveTab, originOf, ATS_ORIGINS } from './fill.js';
+import { originPattern, createRouter, enabledProviders, chromeAiStatus, chromeUsageStore, PROVIDER_PRESETS, presetFor, TASKS, CHROME_AI_ID } from './ai.js';
+import { fillTab, getActiveTab, originOf, ATS_ORIGINS, FORM_ORIGINS, openQuestions, putDraft } from './fill.js';
+import { upsertAnswer, removeAnswer, editAnswer, COMMON_QUESTIONS } from './answers.js';
+import { buildKit, kitTrackerEntry, kitText, KIT_FOLLOWUP_DAYS } from './kit.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -33,6 +35,7 @@ function h(tag, attrs = {}, ...kids) {
 const state = {
   dict: null, starterBoards: [], profile: {}, keywords: [], locations: ['saudi', 'remote'], tracker: [], settings: { ...DEFAULT_SETTINGS },
   customBoards: [], removedBoards: [], jobsCache: null, rawJobs: null, onboardingDone: false, trFilter: 'all', pendingOrigin: null, fetching: false, boardCache: new Map(),
+  answers: [], view: 'advanced', prevView: 'advanced', kit: null, aiOk: false, wzFamilies: new Set(), simpleSub: '',
 };
 
 function status(el, msg, kind = '') {
@@ -74,13 +77,18 @@ async function boot() {
   state.removedBoards = data.removedBoards || [];
   state.jobsCache = data.jobsCache || null;
   state.onboardingDone = !!data.onboardingDone;
+  state.answers = data.answers || [];
   setLang(state.settings.lang || detectLang(navigator.language));
   applyTheme();
   wire();
   renderAll();
-  if (!state.onboardingDone) showOnboarding(true);
   const params = new URLSearchParams(location.search);
-  if (params.get('tab')) switchTab(params.get('tab'));
+  if (!state.onboardingDone) { showView('wizard'); wzGo(1); }
+  else if (params.get('tab')) { showView('advanced'); switchTab(params.get('tab')); }
+  else if (state.settings.simpleMode) { showView('home'); if (params.get('view') === 'jobs') startSimpleJobs(); }
+  else showView('advanced');
+  refreshAiOk();
+  refreshAutoStep();
 }
 
 function applyTheme() {
@@ -107,21 +115,88 @@ function renderAll() {
   renderTracker();
   renderOutreachJobs();
   renderSettings();
+  renderAnswers();
+  renderHome();
+  wzLabels();
 }
 
 // ---------------- Tabs & onboarding ----------------
 function switchTab(name) {
+  if (state.view !== 'advanced') showView('advanced');
   $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = s.id !== `tab-${name}`; });
   if (name === 'jobs') renderJobsControls();
   if (name === 'outreach') { renderOutreachJobs(); if (!$('#orBody').value) regenOutreach(); }
   if (name === 'tracker') renderTracker();
+  if (name === 'answers') renderAnswers();
 }
 
-function showOnboarding(on) {
-  document.body.classList.toggle('ob', on);
-  $('#onboarding').hidden = !on;
-  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = on || s.id !== 'tab-profile'; });
+/** Views: 'wizard' (first run), 'home' (simple mode), 'advanced' (tabs), 'kit' (apply kit). */
+function showView(view) {
+  if (view !== state.view && view === 'kit') state.prevView = state.view;
+  state.view = view;
+  document.body.classList.toggle('wz', view === 'wizard');
+  document.body.classList.toggle('simple', view === 'home' || view === 'kit' && state.prevView === 'home');
+  $('#wizard').hidden = view !== 'wizard';
+  $('#home').hidden = view !== 'home';
+  $('#kit').hidden = view !== 'kit';
+  const adv = view === 'advanced';
+  $$('main > section[role=tabpanel]').forEach((s) => { s.hidden = !adv || s.id !== `tab-${$('.tabs button[aria-selected="true"]')?.dataset.tab || 'profile'}`; });
+  $('.tabs').hidden = !adv;
+  $('.fillbar').hidden = !adv;
+  $('#modeToggle').hidden = view !== 'advanced';
+  $('#modeToggle').textContent = t('modeSimple');
+  if (view === 'home') renderHome();
+  window.scrollTo(0, 0);
+}
+
+// ---------------- First-run wizard ----------------
+function wzGo(step) {
+  state.wzStep = step;
+  $$('#wizard [data-step]').forEach((el) => { el.hidden = Number(el.dataset.step) !== step; });
+  $$('#wizard [data-dot]').forEach((d) => d.classList.toggle('on', Number(d.dataset.dot) <= Math.min(step, 4)));
+  $$('[data-ob-lang]').forEach((b) => b.classList.toggle('on', b.dataset.obLang === getLang()));
+  if (step === 3) {
+    const p = state.profile;
+    $('#wzName').value = p.name || ''; $('#wzPhone').value = p.phone || ''; $('#wzEmail').value = p.email || ''; $('#wzCity').value = p.city || '';
+  }
+  if (step === 4) renderFamilies();
+  wzLabels();
+}
+function wzLabels() { $$('[data-step-label]').forEach((el) => { el.textContent = t('wzStep', { n: Number(el.dataset.stepLabel) }); }); }
+
+const POPULAR = ['accountant', 'data_analyst', 'customer_service', 'sales', 'admin_assistant', 'hr', 'marketing', 'software_engineer', 'it_support', 'civil_engineer', 'nurse', 'teacher', 'business_analyst', 'graphic_design', 'logistics', 'management_trainee'];
+function renderFamilies() {
+  const ar = getLang() === 'ar';
+  const scored = scoreFamilies(state.profile || {}, state.dict).slice(0, 4).map((x) => x.family.id);
+  if (!state.wzFamilies.size) scored.slice(0, 2).forEach((id) => state.wzFamilies.add(id));
+  const ids = [...new Set([...scored, ...POPULAR])].slice(0, 14);
+  $('#wzFamilies').replaceChildren(...ids.map((id) => {
+    const f = state.dict.families.find((x) => x.id === id);
+    if (!f) return null;
+    const on = state.wzFamilies.has(id);
+    return h('button', { type: 'button', 'aria-pressed': String(on), dataset: { family: id }, text: ar ? f.ar[0] : f.en[0], onclick: (e) => {
+      if (state.wzFamilies.has(id)) state.wzFamilies.delete(id); else state.wzFamilies.add(id);
+      e.currentTarget.setAttribute('aria-pressed', String(state.wzFamilies.has(id)));
+    } });
+  }).filter(Boolean));
+}
+
+async function finishWizard() {
+  state.onboardingDone = true;
+  await save({ onboardingDone: true });
+}
+
+async function wizardFamiliesToKeywords() {
+  let n = 0;
+  for (const id of state.wzFamilies) {
+    const f = state.dict.families.find((x) => x.id === id);
+    if (!f) continue;
+    [...f.en.slice(0, 2), ...f.ar.slice(0, 2)].forEach((term) => { if (addKeyword(term, 'dictionary', true)) n++; });
+  }
+  if (!state.keywords.length && (state.profile.skills?.length || state.profile.titles?.length || state.profile.degree)) suggestKeywords(true);
+  await saveKeywords();
+  return n;
 }
 
 // ---------------- Profile ----------------
@@ -176,9 +251,9 @@ async function saveProfile(p, quiet) {
   if (!quiet) { status('#profileSaved', t('saved'), 'ok'); setTimeout(() => status('#profileSaved', ''), 2000); }
 }
 
-async function handleCvFile(file) {
-  if (!file) return;
-  status('#cvStatus', t('cvParsing'));
+async function handleCvFile(file, statusSel = '#cvStatus') {
+  if (!file) return false;
+  status(statusSel, t('cvParsing'));
   try {
     const text = await extractTextFromFile(file);
     if (!text || text.trim().length < 20) throw new Error(getLang() === 'ar' ? 'لم نجد نصًا (قد يكون الملف صورة ممسوحة)' : 'no text found (the file may be a scanned image)');
@@ -199,11 +274,13 @@ async function handleCvFile(file) {
     if (!merged.coverLetter) merged.coverLetter = defaultCoverLetter(merged, parsed.lang === 'ar' ? 'ar' : getLang());
     await saveProfile(merged, true);
     renderProfile();
-    status('#cvStatus', t('cvParsed', { n }), 'ok');
-    if (!state.keywords.length) suggestKeywords(true);
+    status(statusSel, t('cvParsed', { n }), 'ok');
+    if (!state.keywords.length && statusSel === '#cvStatus') suggestKeywords(true);
+    return true;
   } catch (e) {
     console.warn('[Fursa] CV parse failed', e);
-    status('#cvStatus', t('cvError', { e: e.message || e }), 'err');
+    status(statusSel, t('cvError', { e: e.message || e }), 'err');
+    return false;
   }
 }
 
@@ -336,6 +413,7 @@ function renderJobs() {
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'ghost small', text: t('open'), onclick: () => openTab(j.url) }),
         h('button', { type: 'button', class: `small ${tracked ? 'ghost' : 'primary'}`, text: tracked ? t('savedTracker') : t('saveTracker'), disabled: tracked, onclick: (e) => saveJobToTracker(j, e.target) }),
+        h('button', { type: 'button', class: 'ghost small kit-btn', text: t('applyKit'), onclick: () => openKit(j) }),
         h('button', { type: 'button', class: 'ghost small', text: t('shareWa'), onclick: () => openTab(whatsappUrl(jobShareText(j, getLang()))) }),
         h('span', { class: 'muted small', text: PROVIDERS[j.source]?.label || '' })));
   }));
@@ -357,14 +435,15 @@ async function doFetchJobs() {
   state.fetching = true;
   $('#fetchJobs').disabled = true;
   const plan = planFetches(activeBoards(), selectedLocations());
-  status('#jobsStatus', t('fetching', { done: 0, total: plan.length }));
+  const st = (m, k) => ['#jobsStatus', '#sjStatus'].forEach((x) => status(x, m, k));
+  st(t('fetching', { done: 0, total: plan.length }));
   try {
     // Re-use boards fetched in the last 30 minutes (polite to the public APIs, faster for the user).
     const key = (b) => `${b.provider}:${b.token}:${b.opts?.country || ''}`;
     const fresh = Date.now() - 30 * 60 * 1000;
     const cached = plan.filter((b) => (state.boardCache.get(key(b))?.at || 0) > fresh).map((b) => state.boardCache.get(key(b)).result);
     const todo = plan.filter((b) => !((state.boardCache.get(key(b))?.at || 0) > fresh));
-    const got = await fetchBoards(todo, { concurrency: 6, onProgress: (d) => status('#jobsStatus', t('fetching', { done: d + cached.length, total: plan.length })) });
+    const got = await fetchBoards(todo, { concurrency: 6, onProgress: (d) => st(t('fetching', { done: d + cached.length, total: plan.length })) });
     got.forEach((r, i) => { if (!r.error) state.boardCache.set(key(todo[i]), { at: Date.now(), result: r }); });
     const res = [...cached, ...got];
     state.rawJobs = res.flatMap((r) => r.jobs);
@@ -374,11 +453,12 @@ async function doFetchJobs() {
     state.jobsCache = { at: new Date().toISOString(), errors, ranked: ranked.slice(0, 200).map(({ snippet, ...rest }) => rest) };
     await save({ jobsCache: state.jobsCache });
   } catch (e) {
-    status('#jobsStatus', t('errGeneric', { e: e.message }), 'err');
+    st(t('errGeneric', { e: e.message }), 'err');
   } finally {
     state.fetching = false;
     $('#fetchJobs').disabled = false;
     renderJobs();
+    renderSimpleJobs();
   }
 }
 
@@ -489,13 +569,71 @@ async function rememberContact() {
   await save({ tracker: state.tracker });
 }
 
-// ---------------- AI ----------------
-function aiReady() { const a = state.settings.ai; return a.enabled && a.apiKey && a.baseUrl && a.model; }
+// ---------------- AI (free providers with automatic rotation) ----------------
+function router() { return createRouter({ providers: enabledProviders(state.settings), store: chromeUsageStore }); }
 
+/** Ask Chrome for access to the enabled providers' hosts (optional_host_permissions). Must run inside a click. */
 async function ensureAiPermission() {
-  const pattern = originPattern(state.settings.ai.baseUrl);
-  const ok = await chrome.permissions.request({ origins: [pattern] });
-  if (!ok) throw new Error('permission denied');
+  const origins = [...new Set(enabledProviders(state.settings).filter((p) => p.baseUrl).map((p) => { try { return originPattern(p.baseUrl); } catch (_) { return null; } }).filter(Boolean))];
+  if (!origins.length) return true;
+  try { return await chrome.permissions.request({ origins }); } catch (_) { return false; }
+}
+
+async function aiRun(task) {
+  await ensureAiPermission();
+  return router().run(task);
+}
+
+async function refreshAiOk() {
+  const ps = enabledProviders(state.settings);
+  let ok = ps.some((p) => p.id !== CHROME_AI_ID);
+  if (!ok && state.settings.aiChrome !== false) ok = ['available', 'downloadable', 'downloading'].includes(await chromeAiStatus('en'));
+  state.aiOk = ok;
+  ['#kwAi', '#orAi'].forEach((sel) => { const el = $(sel); if (el) el.disabled = !ok; });
+  if ($('#aiDrafts')) $('#aiDrafts').hidden = !ok;
+  return ok;
+}
+
+const aiErr = (e) => (e && e.tried ? e.tried.map((x) => `${x.id}: ${x.error || x.skipped}`).join(', ') : (e && e.message) || String(e));
+
+function renderProviders(usage) {
+  const list = state.settings.aiProviders || [];
+  const u = usage || {};
+  $('#aiProviders').replaceChildren(...PROVIDER_PRESETS.map((pre) => {
+    const cur = list.find((x) => x.id === pre.id) || { id: pre.id, enabled: false, apiKey: '', model: '', baseUrl: '' };
+    const freeCls = pre.free === 'free' ? '' : pre.free === 'trial' ? ' warn' : ' off';
+    const meta = [];
+    if (u.counts && u.counts[pre.id]) meta.push(t('aiUsage', { n: u.counts[pre.id] }));
+    if (u.cooldownUntil && u.cooldownUntil[pre.id] > Date.now()) meta.push(t('aiCooling', { t: new Date(u.cooldownUntil[pre.id]).toLocaleTimeString(getLang() === 'ar' ? 'ar-SA' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }));
+    if (u.lastError && u.lastError[pre.id]) meta.push(u.lastError[pre.id]);
+    const dl = `models-${pre.id}`;
+    return h('div', { class: 'prov', dataset: { prov: pre.id } },
+      h('div', { class: 'head' },
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', class: 'p-en', checked: !!cur.enabled }), h('span', { text: pre.label })),
+        h('span', { class: `badge${freeCls}`, text: t(`aiFree_${pre.free}`) }),
+        h('span', { class: 'spacer' }),
+        pre.keyUrl ? h('button', { type: 'button', class: 'ghost small', text: t('aiGetKey'), onclick: () => openTab(pre.keyUrl) }) : null),
+      h('div', { class: 'grid' },
+        h('label', {}, h('span', { text: t('aiKeyFor') }), h('input', { type: 'password', class: 'p-key', dir: 'ltr', autocomplete: 'off', value: cur.apiKey || '' })),
+        h('label', {}, h('span', { text: t('aiModelFor') }), h('input', { class: 'p-model', dir: 'ltr', list: dl, placeholder: pre.model, value: cur.model || '' }), h('datalist', { id: dl }, ...pre.models.map((m) => h('option', { value: m })))),
+        pre.id === 'custom' ? h('label', { class: 'full' }, h('span', { text: t('aiBaseFor') }), h('input', { class: 'p-base', type: 'url', dir: 'ltr', placeholder: 'https://…/v1', value: cur.baseUrl || '' })) : null),
+      meta.length ? h('div', { class: 'meta', dir: 'auto', text: meta.join(' · ') }) : null);
+  }));
+}
+
+async function readProviders() {
+  const aiProviders = $$('#aiProviders .prov').map((el) => ({
+    id: el.dataset.prov, enabled: $('.p-en', el).checked, apiKey: $('.p-key', el).value.trim(), model: $('.p-model', el).value.trim(), baseUrl: $('.p-base', el) ? $('.p-base', el).value.trim() : '',
+  })).filter((x) => x.enabled || x.apiKey);
+  await saveSettings({ aiProviders, aiChrome: $('#aiChrome').checked });
+  refreshAiOk();
+}
+
+async function renderAiStatus() {
+  const st = await chromeAiStatus(getLang() === 'ar' ? 'en' : getLang());
+  const el = $('#aiChromeStatus');
+  el.textContent = t(`aiStatus_${st}`);
+  el.className = `badge${st === 'available' ? '' : st === 'downloadable' || st === 'downloading' ? ' warn' : ' off'}`;
 }
 
 // ---------------- Settings ----------------
@@ -506,42 +644,216 @@ function renderSettings() {
   $('#stGoal').value = s.dailyGoal;
   $('#stReminder').value = s.reminderDays;
   $('#stOverwrite').checked = !!s.overwrite;
-  $('#aiEnabled').checked = !!s.ai.enabled;
-  $('#aiBase').value = s.ai.baseUrl || '';
-  $('#aiKey').value = s.ai.apiKey || '';
-  $('#aiModel').value = s.ai.model || '';
-  $('#kwAi').disabled = !aiReady();
-  $('#orAi').disabled = !aiReady();
+  $('#stSimple').checked = !!s.simpleMode;
+  $('#stNudge').checked = s.dailyNudge !== false;
+  $('#ansCapture').value = s.captureAnswers || 'ask';
+  $('#aiChrome').checked = s.aiChrome !== false;
+  chromeUsageStore.get().then((u) => renderProviders(u)).catch(() => renderProviders());
+  renderAiStatus().catch(() => {});
+  ['#kwAi', '#orAi'].forEach((sel) => { $(sel).disabled = !state.aiOk; });
   chrome.permissions.contains({ origins: ATS_ORIGINS }).then((ok) => { $('#stAtsBtn').textContent = ok ? t('stAtsOk') : t('stAtsBtn'); $('#stAtsBtn').disabled = ok; }).catch(() => {});
-}
-
-async function readAiForm() {
-  await saveSettings({ ai: { enabled: $('#aiEnabled').checked, baseUrl: $('#aiBase').value.trim(), apiKey: $('#aiKey').value.trim(), model: $('#aiModel').value.trim() } });
-  $('#kwAi').disabled = !aiReady();
-  $('#orAi').disabled = !aiReady();
 }
 
 // ---------------- Fill ----------------
 async function doFill() {
-  $('#grantBtn').hidden = true;
+  $('#grantBtn').hidden = true; $('#homeGrant').hidden = true;
   const p = state.profile;
-  if (!p || (!p.email && !p.name)) { status('#fillStatus', t('fillNoProfile'), 'err'); switchTab('profile'); return; }
+  if (!p || (!p.email && !p.name)) { status('#fillStatus', t('fillNoProfile'), 'err'); status('#homeStatus', t('fillNoProfile'), 'err'); if (state.view === 'advanced') switchTab('profile'); return; }
   const tab = await getActiveTab();
-  if (!tab || !tab.id) { status('#fillStatus', t('fillNoTab'), 'err'); return; }
-  if (tab.url && /^https?:/.test(tab.url) && isBlockedUrl(tab.url)) { status('#fillStatus', t('fillBlocked'), 'err'); return; }
+  if (!tab || !tab.id) { status('#fillStatus', t('fillNoTab'), 'err'); status('#homeStatus', t('fillNoTab'), 'err'); return; }
+  if (tab.url && /^https?:/.test(tab.url) && isBlockedUrl(tab.url)) { status('#fillStatus', t('fillBlocked'), 'err'); status('#homeStatus', t('fillBlocked'), 'err'); return; }
   const l = getLang();
-  const res = await fillTab(tab, p, { lang: l, overwrite: state.settings.overwrite, toast: t('toastFilled', {}, l), toastNone: t('fillNone', {}, l), toastBlocked: t('fillBlocked', {}, l) });
+  const res = await fillTab(tab, p, {
+    lang: l, overwrite: state.settings.overwrite, answers: state.answers, capture: state.settings.captureAnswers || 'ask', watch: $('#autoStep').checked, toastStep: t('toastStep', {}, l),
+    toast: t('toastFilled', {}, l), toastNone: t('fillNone', {}, l), toastBlocked: t('fillBlocked', {}, l),
+  });
   showFillResult(res, tab);
 }
 
 function showFillResult(res, tab) {
-  if (res.blocked) status('#fillStatus', t('fillBlocked'), 'err');
-  else if (res.ok) status('#fillStatus', res.filled ? t('fillDone', { n: res.filled }) : t('fillNone'), res.filled ? 'ok' : '');
+  let msg, kind = '';
+  if (res.blocked) { msg = t('fillBlocked'); kind = 'err'; }
+  else if (res.ok) { msg = res.filled ? t('fillDone', { n: res.filled }) : t('fillNone'); kind = res.filled ? 'ok' : ''; }
   else if (res.noAccess) {
     state.pendingOrigin = tab ? originOf(tab.url) : null;
-    status('#fillStatus', t('fillNoAccess'), 'err');
-    $('#grantBtn').hidden = !state.pendingOrigin;
-  } else status('#fillStatus', t('fillNoTab'), 'err');
+    msg = t('fillNoAccess'); kind = 'err';
+  } else { msg = t('fillNoTab'); kind = 'err'; }
+  status('#fillStatus', msg, kind);
+  status('#homeStatus', msg, kind);
+  $('#grantBtn').hidden = !(res.noAccess && state.pendingOrigin);
+  $('#homeGrant').hidden = !(res.noAccess && state.pendingOrigin);
+}
+
+function grantAndFill() {
+  if (!state.pendingOrigin) return;
+  // Called directly from the click so Chrome shows its permission prompt.
+  chrome.permissions.request({ origins: [state.pendingOrigin] }).then((ok) => { if (ok) { $('#grantBtn').hidden = true; $('#homeGrant').hidden = true; doFill(); } }).catch((e) => status('#fillStatus', t('errGeneric', { e: e.message }), 'err'));
+}
+
+async function refreshAutoStep() {
+  try {
+    const tab = await getActiveTab();
+    if (!tab) return;
+    const r = await chrome.runtime.sendMessage({ type: 'autostep-get', tabId: tab.id });
+    $('#autoStep').checked = !!(r && r.on);
+  } catch (_) { /* service worker asleep */ }
+}
+
+async function toggleAutoStep(on) {
+  const tab = await getActiveTab();
+  if (!tab) { $('#autoStep').checked = false; status('#homeStatus', t('fillNoTab'), 'err'); return; }
+  if (on && (!state.profile || (!state.profile.email && !state.profile.name))) { $('#autoStep').checked = false; status('#homeStatus', t('fillNoProfile'), 'err'); return; }
+  const r = await chrome.runtime.sendMessage({ type: 'autostep-set', tabId: tab.id, on });
+  if (on && !(r && r.on)) { $('#autoStep').checked = false; showFillResult(r || { ok: false }, tab); return; }
+  status('#homeStatus', on ? `${t('autoStepOn')} ${r.filled ? t('fillDone', { n: r.filled }) : ''}` : t('autoStepOff'), on ? 'ok' : '');
+}
+
+async function doAiDrafts() {
+  if (!state.aiOk) { status('#homeStatus', t('aiNone'), 'err'); return; }
+  const granted = ensureAiPermission(); // keep inside the click for the permission prompt
+  const tab = await getActiveTab();
+  await granted;
+  const r = await openQuestions(tab, 5);
+  if (!r.ok) { showFillResult(r, tab); return; }
+  if (!r.questions.length) { status('#homeStatus', t('aiDraftsNone')); return; }
+  status('#homeStatus', t('orAiWorking'));
+  let n = 0, lastErr = null;
+  for (const q of r.questions) {
+    try {
+      const out = await router().run(TASKS.answer(state.profile, q.q, hasArabic(q.q) ? 'ar' : 'en'));
+      if (await putDraft(tab.id, q.frameId, q.id, out.text)) n++;
+    } catch (e) { lastErr = e; if (e.kind === 'exhausted' || e.kind === 'none') break; }
+  }
+  status('#homeStatus', n ? t('aiDraftsDone', { n }) : t('stAiFail', { e: aiErr(lastErr) }), n ? 'ok' : 'err');
+}
+
+// ---------------- Simple home ----------------
+function renderHome() {
+  if (!$('#home')) return;
+  const first = (state.profile.firstName || (state.profile.name || '').split(/\s+/)[0] || '').trim();
+  $('#homeHello').textContent = first ? t('homeHello', { name: first }) : t('homeHelloAnon');
+  const due = dueFollowUps(state.tracker).length;
+  $('#bigTrackSub').textContent = t('bigTrackSub', { n: state.tracker.length, d: due });
+  $('#aiDrafts').hidden = !state.aiOk;
+  if (state.simpleSub === 'jobs') renderSimpleJobs();
+  if (state.simpleSub === 'track') renderSimpleTrack();
+}
+
+function showSimpleSub(sub) {
+  state.simpleSub = sub;
+  $('#homeMain').hidden = !!sub;
+  $('#simpleJobs').hidden = sub !== 'jobs';
+  $('#simpleTrack').hidden = sub !== 'track';
+  $('#homeHello').hidden = !!sub;
+  window.scrollTo(0, 0);
+}
+
+async function startSimpleJobs() {
+  showSimpleSub('jobs');
+  if (!state.keywords.length) {
+    if (state.profile.skills?.length || state.profile.titles?.length || state.profile.degree) suggestKeywords(true);
+    if (!state.keywords.length) { status('#sjStatus', t('kwEmpty'), 'err'); return; }
+  }
+  if (!activeKeywords().length) { state.keywords.slice(0, 8).forEach((k) => { k.on = true; }); await saveKeywords(); }
+  renderSimpleJobs();
+  await doFetchJobs();
+}
+
+function renderSimpleJobs() {
+  if (!$('#sjList')) return;
+  const ranked = currentRanked().filter((j) => !j.match?.senior).slice(0, 20);
+  const kw = activeKeywords()[0] || state.keywords[0];
+  const loc = selectedLocations().find((l) => l.id !== 'remote') || allLocations()[0];
+  $('#sjBoards').replaceChildren(...(kw ? Object.keys(BOARD_LABELS).map((key) => h('button', { type: 'button', class: 'ghost', text: `↗ ${BOARD_LABELS[key]}`, onclick: () => { const urls = buildSearchUrls(kw.term, loc, toEnglish(kw.term, state.dict)); if (key === 'jadarat') { try { navigator.clipboard.writeText(kw.term).catch(() => {}); } catch (_) { /* no clipboard */ } } openTab(urls[key]); } })) : []));
+  if (!state.fetching && !ranked.length) status('#sjStatus', state.rawJobs || state.jobsCache ? t('noResults') : t('simpleJobsEmpty'));
+  else if (!state.fetching) status('#sjStatus', t('results', { n: ranked.length }), 'ok');
+  $('#sjList').replaceChildren(...ranked.map((j) => {
+    const s = j.match?.score ?? 0;
+    return h('li', { class: 'card' },
+      h('div', { class: 'title' }, h('span', { dir: 'auto', text: j.title }), h('span', { class: `score${jobScoreClass(s)}`, text: `${s}%` })),
+      h('div', { class: 'meta', dir: 'auto', text: [j.company, j.location].filter(Boolean).join(' · ') }),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'primary kit-btn', text: t('applyKit'), onclick: () => openKit(j) }),
+        h('button', { type: 'button', class: 'ghost', text: t('open'), onclick: () => openTab(j.url) })));
+  }));
+}
+
+function renderSimpleTrack() {
+  const due = new Set(dueFollowUps(state.tracker).map((j) => j.id));
+  const items = [...state.tracker].sort((a, b) => (due.has(b.id) - due.has(a.id)) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if (!items.length) { $('#stList').replaceChildren(h('li', { class: 'muted', text: t('trEmpty') })); return; }
+  $('#stList').replaceChildren(...items.map((j) => h('li', { class: `card st-${j.status}` },
+    h('div', { class: 'title' }, h('span', { dir: 'auto', text: j.title }),
+      h('select', { 'aria-label': 'status', onchange: async (e) => { state.tracker = setStatus(state.tracker, j.id, e.target.value, { reminderDays: Number(state.settings.reminderDays) || 0 }); const u = state.tracker.find((x) => x.id === j.id); if (u?.followUpAt) scheduleFollowUp(u); await saveTracker(); renderHome(); } },
+        ...STATUSES.map((st) => h('option', { value: st, text: t(ST_LABEL[st]), selected: st === j.status })))),
+    h('div', { class: 'meta', dir: 'auto', text: [j.company, j.followUpAt ? `${t('trFollow')}: ${fmtDate(j.followUpAt)}` : ''].filter(Boolean).join(' · ') }),
+    h('div', { class: 'actions' },
+      due.has(j.id) ? h('button', { type: 'button', class: 'primary', text: t('dueNow'), onclick: () => { const r = renderTemplate('followup', getLang(), state.profile, j, j.contactName || ''); openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: r.subject, body: r.body })); } }) : null,
+      h('button', { type: 'button', class: 'ghost', text: t('applyKit'), onclick: () => openKit(j) }),
+      j.url ? h('button', { type: 'button', class: 'ghost', text: t('open'), onclick: () => openTab(j.url) }) : null))));
+}
+
+// ---------------- Apply kit ----------------
+async function openKit(job) {
+  const lang = getLang();
+  const r = kitTrackerEntry(state.tracker, job);
+  state.tracker = r.list;
+  await save({ tracker: state.tracker });
+  scheduleFollowUp(r.entry);
+  const kit = buildKit({ ...job, contactName: r.entry.contactName, contactEmail: r.entry.contactEmail }, state.profile, { lang, answers: state.answers });
+  state.kit = { ...kit, entryId: r.entry.id };
+  $('#kitJob').textContent = [job.title, job.company, job.location].filter(Boolean).join(' · ');
+  $('#kitSaved').textContent = t('kitSaved', { d: KIT_FOLLOWUP_DAYS });
+  $('#kitCover').value = kit.coverLetter; $('#kitCover').classList.remove('draft');
+  $('#kitSubject').value = kit.email.subject; $('#kitBody').value = kit.email.body;
+  $('#kitQs').replaceChildren(...kit.questions.map((x) => {
+    const ta = h('textarea', { rows: '3', dir: 'auto' });
+    ta.value = x.a;
+    const src = h('span', { class: 'src', text: x.source === 'saved' ? t('kitFromSaved') : t('kitTemplate') });
+    const box = h('div', { class: 'kq', dataset: { key: x.key } }, h('div', { class: 'q', dir: 'auto', text: x.q }), ta,
+      h('div', { class: 'row wrap' }, src, h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'ghost small', text: t('kitImprove'), disabled: !state.aiOk, onclick: async (e) => {
+          const b = e.currentTarget; b.disabled = true; status('#kitStatus', t('orAiWorking'));
+          try { const out = await aiRun(TASKS.answer(state.profile, x.q, lang, job)); ta.value = out.text; box.classList.add('draft'); src.textContent = t('kitDraft'); status('#kitStatus', ''); }
+          catch (err) { status('#kitStatus', t('stAiFail', { e: aiErr(err) }), 'err'); }
+          b.disabled = false;
+        } }),
+        h('button', { type: 'button', class: 'ghost small', text: t('kitSaveAnswer'), onclick: async () => { await saveAnswer(x.q, ta.value, '#kitStatus'); } })));
+    return box;
+  }));
+  $('#kitCoverAi').disabled = !state.aiOk;
+  status('#kitStatus', '');
+  showView('kit');
+}
+
+function closeKit() { showView(state.prevView === 'kit' ? 'home' : state.prevView || 'home'); renderTracker(); renderHome(); }
+
+// ---------------- Answers ----------------
+async function saveAnswer(q, a, statusSel = '#ansStatus') {
+  const r = upsertAnswer(state.answers, { q, a, source: 'user' });
+  if (!r.item) { status(statusSel, t('ansRejected'), 'err'); return false; }
+  state.answers = r.list;
+  await save({ answers: state.answers });
+  status(statusSel, r.updated ? t('ansUpdated') : t('ansSaved'), 'ok');
+  renderAnswers();
+  return true;
+}
+
+function renderAnswers() {
+  if (!$('#ansList')) return;
+  const lang = getLang();
+  const have = new Set(state.answers.map((x) => norm(x.q)));
+  $('#ansCommon').replaceChildren(...COMMON_QUESTIONS[lang === 'ar' ? 'ar' : 'en'].filter((q) => !have.has(norm(q))).map((q) => h('button', { type: 'button', class: 'chip', dir: 'auto', text: q, onclick: () => { $('#ansQ').value = q; $('#ansA').focus(); } })));
+  if (!state.answers.length) { $('#ansList').replaceChildren(h('li', { class: 'muted small', text: t('ansEmpty') })); return; }
+  $('#ansList').replaceChildren(...state.answers.map((x) => {
+    const ta = h('textarea', { rows: '2', dir: 'auto', onchange: async (e) => { state.answers = editAnswer(state.answers, x.id, { a: e.target.value }); await save({ answers: state.answers }); status('#ansStatus', t('ansUpdated'), 'ok'); } });
+    ta.value = x.a;
+    return h('li', { class: 'card ans' },
+      h('div', { class: 'title' }, h('span', { class: 'q', dir: 'auto', text: x.q }),
+        h('button', { type: 'button', class: 'danger small', text: t('ansDelete'), onclick: async () => { state.answers = removeAnswer(state.answers, x.id); await save({ answers: state.answers }); renderAnswers(); } })),
+      ta,
+      h('div', { class: 'meta', text: [x.uses ? t('ansUses', { n: x.uses }) : '', x.source === 'captured' ? '✦' : ''].filter(Boolean).join(' ') }));
+  }));
 }
 
 // ---------------- Wiring ----------------
@@ -551,11 +863,72 @@ function wire() {
   $('#themeToggle').addEventListener('click', async () => { const dark = document.documentElement.dataset.theme === 'dark'; await saveSettings({ theme: dark ? 'light' : 'dark' }); applyTheme(); renderSettings(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
-  // onboarding
-  $$('[data-ob-lang]').forEach((b) => b.addEventListener('click', async () => { setLang(b.dataset.obLang); await saveSettings({ lang: b.dataset.obLang }); renderAll(); showOnboarding(true); }));
-  const finishOb = async () => { state.onboardingDone = true; await save({ onboardingDone: true }); showOnboarding(false); switchTab('profile'); };
-  $('#obStart').addEventListener('click', async () => { await finishOb(); $('#cvFile').click(); });
-  $('#obSkip').addEventListener('click', finishOb);
+  // wizard
+  $$('[data-ob-lang]').forEach((b) => b.addEventListener('click', async () => { setLang(b.dataset.obLang); await saveSettings({ lang: b.dataset.obLang }); renderAll(); wzGo(state.wzStep || 1); }));
+  $('#wzStart').addEventListener('click', () => wzGo(2));
+  $('#wzSkip').addEventListener('click', async () => { await finishWizard(); showView(state.settings.simpleMode ? 'home' : 'advanced'); if (!state.settings.simpleMode) switchTab('profile'); });
+  $('#wzDrop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#wzCv').click(); } });
+  $('#wzCv').addEventListener('change', async (e) => { if (await handleCvFile(e.target.files[0], '#wzCvStatus')) setTimeout(() => wzGo(3), 700); });
+  $('#wzNoCv').addEventListener('click', () => wzGo(3));
+  $('#wzNext3').addEventListener('click', async () => {
+    const name = $('#wzName').value.trim();
+    if (!name) { status('#wzStatus3', t('wzNeedName'), 'err'); $('#wzName').focus(); return; }
+    status('#wzStatus3', '');
+    const parts = name.split(/\s+/);
+    const changedName = name !== state.profile.name;
+    await saveProfile({ ...state.profile, name, firstName: changedName || !state.profile.firstName ? parts[0] : state.profile.firstName, lastName: changedName || !state.profile.lastName ? parts.slice(1).join(' ') : state.profile.lastName, phone: $('#wzPhone').value.trim(), email: $('#wzEmail').value.trim(), city: $('#wzCity').value.trim() }, true);
+    renderProfile();
+    wzGo(4);
+  });
+  $('#wzDone').addEventListener('click', async () => { await wizardFamiliesToKeywords(); await finishWizard(); wzGo(5); });
+  $('#wzFind').addEventListener('click', () => { showView(state.settings.simpleMode ? 'home' : 'advanced'); if (state.settings.simpleMode) startSimpleJobs(); else { switchTab('jobs'); doFetchJobs(); } });
+
+  // simple home
+  $('#bigFind').addEventListener('click', startSimpleJobs);
+  $('#bigFill').addEventListener('click', doFill);
+  $('#bigTrack').addEventListener('click', () => { showSimpleSub('track'); renderSimpleTrack(); });
+  $$('.sj-back').forEach((b) => b.addEventListener('click', () => { showSimpleSub(''); renderHome(); }));
+  $('#autoStep').addEventListener('change', (e) => toggleAutoStep(e.target.checked));
+  $('#aiDrafts').addEventListener('click', doAiDrafts);
+  $('#homeGrant').addEventListener('click', grantAndFill);
+  $('#toAdvanced').addEventListener('click', async () => { await saveSettings({ simpleMode: false }); showView('advanced'); switchTab('profile'); renderSettings(); });
+  $('#modeToggle').addEventListener('click', async () => { await saveSettings({ simpleMode: true }); showSimpleSub(''); showView('home'); renderSettings(); });
+  chrome.tabs.onActivated.addListener(() => refreshAutoStep());
+
+  // apply kit
+  $('#kitClose').addEventListener('click', closeKit);
+  $('#kitCoverAi').addEventListener('click', async () => {
+    if (!state.kit) return;
+    status('#kitStatus', t('orAiWorking'));
+    try { const out = await aiRun(TASKS.coverLetter(state.profile, state.kit.job, state.kit.lang)); $('#kitCover').value = out.text; $('#kitCover').classList.add('draft'); status('#kitStatus', t('kitDraft'), 'ok'); }
+    catch (e) { status('#kitStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
+  });
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); status('#kitStatus', t('kitCopied'), 'ok'); } catch (e) { status('#kitStatus', t('errGeneric', { e: e.message }), 'err'); } };
+  $('#kitCoverCopy').addEventListener('click', () => copy($('#kitCover').value));
+  $('#kitEmailCopy').addEventListener('click', () => copy(`${$('#kitSubject').value}\n\n${$('#kitBody').value}`));
+  $('#kitCopyAll').addEventListener('click', () => { if (!state.kit) return; const k = { ...state.kit, coverLetter: $('#kitCover').value, email: { subject: $('#kitSubject').value, body: $('#kitBody').value }, questions: state.kit.questions.map((x, i) => ({ ...x, a: $$('#kitQs textarea')[i]?.value || x.a })) }; copy(kitText(k)); });
+  $('#kitGmail').addEventListener('click', () => { const j = state.tracker.find((x) => x.id === state.kit?.entryId) || {}; openTab(gmailComposeUrl({ to: j.contactEmail || '', subject: $('#kitSubject').value, body: $('#kitBody').value })); });
+  $('#kitOpen').addEventListener('click', () => { if (state.kit?.job?.url) openTab(state.kit.job.url); });
+  $('#kitApplied').addEventListener('click', async () => {
+    if (!state.kit) return;
+    state.tracker = setStatus(state.tracker, state.kit.entryId, 'applied', { reminderDays: KIT_FOLLOWUP_DAYS });
+    const u = state.tracker.find((x) => x.id === state.kit.entryId);
+    if (u?.followUpAt) scheduleFollowUp(u);
+    await saveTracker();
+    status('#kitStatus', t('kitAppliedDone'), 'ok');
+  });
+
+  // answers
+  $('#ansForm').addEventListener('submit', async (e) => { e.preventDefault(); if (await saveAnswer($('#ansQ').value, $('#ansA').value)) { $('#ansQ').value = ''; $('#ansA').value = ''; $('#ansA').classList.remove('draft'); } });
+  $('#ansAi').addEventListener('click', async () => {
+    const q = $('#ansQ').value.trim();
+    if (!q) { $('#ansQ').focus(); return; }
+    if (!state.aiOk) { status('#ansStatus', t('aiNone'), 'err'); return; }
+    status('#ansStatus', t('orAiWorking'));
+    try { const out = await aiRun(TASKS.answer(state.profile, q, hasArabic(q) ? 'ar' : getLang())); $('#ansA').value = out.text; $('#ansA').classList.add('draft'); status('#ansStatus', t('kitDraft'), 'ok'); }
+    catch (e) { status('#ansStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
+  });
+  $('#ansCapture').addEventListener('change', (e) => saveSettings({ captureAnswers: e.target.value }));
 
   // profile
   const dz = $('#dropzone');
@@ -572,15 +945,14 @@ function wire() {
   $('#kwSuggest').addEventListener('click', () => suggestKeywords(false));
   $('#kwForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#kwInput').value.trim(); if (!v) return; if (addKeyword(v, 'manual')) saveKeywords(); showSynonyms(v); $('#kwInput').value = ''; });
   $('#kwAi').addEventListener('click', async () => {
-    if (!aiReady()) { status('#kwStatus', t('kwAiNeed'), 'err'); return; }
+    if (!state.aiOk) { status('#kwStatus', t('kwAiNeed'), 'err'); return; }
     status('#kwStatus', t('orAiWorking'));
     try {
-      await ensureAiPermission();
-      const out = await aiExpandKeywords(state.settings.ai, state.profile, state.keywords.map((k) => k.term));
-      let n = 0; parseAiKeywords(out).forEach((k) => { if (addKeyword(k, 'ai', false)) n++; });
+      const out = await aiRun(TASKS.keywords(state.profile, state.keywords.map((k) => k.term)));
+      let n = 0; parseAiKeywords(out.text).forEach((k) => { if (addKeyword(k, 'ai', false)) n++; });
       await saveKeywords();
       status('#kwStatus', t('kwAiAdded', { n }), 'ok');
-    } catch (e) { status('#kwStatus', t('stAiFail', { e: e.message }), 'err'); }
+    } catch (e) { status('#kwStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
   });
   $('#locForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -663,15 +1035,14 @@ function wire() {
   $('#orWa').addEventListener('click', () => openTab(whatsappUrl($('#orBody').value)));
   $('#orUseCover').addEventListener('click', async () => { await saveProfile({ ...state.profile, coverLetter: $('#orBody').value }, true); renderProfile(); status('#orStatus', t('orCoverSaved'), 'ok'); });
   $('#orAi').addEventListener('click', async () => {
-    if (!aiReady()) { status('#orStatus', t('kwAiNeed'), 'err'); return; }
+    if (!state.aiOk) { status('#orStatus', t('kwAiNeed'), 'err'); return; }
     status('#orStatus', t('orAiWorking'));
     $('#orAi').disabled = true;
     try {
-      await ensureAiPermission();
-      const out = await aiCoverLetter(state.settings.ai, state.profile, outreachJob(), $('#orLang').value);
-      $('#orBody').value = out;
+      const out = await aiRun(TASKS.coverLetter(state.profile, outreachJob(), $('#orLang').value));
+      $('#orBody').value = out.text;
       status('#orStatus', '');
-    } catch (e) { status('#orStatus', t('stAiFail', { e: e.message }), 'err'); }
+    } catch (e) { status('#orStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
     $('#orAi').disabled = false;
   });
   $('#orMyWa').addEventListener('change', (e) => saveSettings({ myWhatsapp: e.target.value.trim() }));
@@ -684,15 +1055,23 @@ function wire() {
   $('#stReminder').addEventListener('change', async (e) => { await saveSettings({ reminderDays: Math.max(0, Number(e.target.value) || 0) }); });
   $('#stOverwrite').addEventListener('change', async (e) => { await saveSettings({ overwrite: e.target.checked }); });
   $('#stAtsBtn').addEventListener('click', () => { chrome.permissions.request({ origins: ATS_ORIGINS }).then(() => renderSettings()).catch(() => {}); });
-  ['#aiEnabled', '#aiBase', '#aiKey', '#aiModel'].forEach((s) => $(s).addEventListener('change', readAiForm));
+  $('#stSimple').addEventListener('change', async (e) => { await saveSettings({ simpleMode: e.target.checked }); if (e.target.checked) { showSimpleSub(''); showView('home'); } });
+  $('#stNudge').addEventListener('change', (e) => saveSettings({ dailyNudge: e.target.checked }));
+  $('#stNudgeNow').addEventListener('click', async () => {
+    status('#nudgeStatus', '…');
+    try { const r = await chrome.runtime.sendMessage({ type: 'run-nudge', force: true }); status('#nudgeStatus', r && r.ok ? (r.skipped ? t('kwEmpty') : t('nudgeResult', { n: r.count })) : t('errGeneric', { e: r?.error || '' }), r && r.ok ? 'ok' : 'err'); }
+    catch (e) { status('#nudgeStatus', t('errGeneric', { e: e.message }), 'err'); }
+  });
+  $('#aiChrome').addEventListener('change', readProviders);
+  $('#aiProviders').addEventListener('change', readProviders);
   $('#aiTest').addEventListener('click', async () => {
-    let pattern;
-    try { pattern = originPattern($('#aiBase').value.trim()); } catch (e) { status('#aiStatus', t('stAiFail', { e: e.message }), 'err'); return; }
-    const granted = await chrome.permissions.request({ origins: [pattern] }).catch(() => false);
-    await readAiForm();
-    if (!granted) { status('#aiStatus', t('stAiFail', { e: 'permission denied' }), 'err'); return; }
+    const perm = ensureAiPermission();
+    await readProviders();
+    await perm;
     status('#aiStatus', '…');
-    try { await aiTest(state.settings.ai); status('#aiStatus', t('stAiOk'), 'ok'); } catch (e) { status('#aiStatus', t('stAiFail', { e: e.message }), 'err'); }
+    try { const r = await router().run({ user: 'Reply with the single word: OK', lang: 'en', maxTokens: 20, temperature: 0 }); status('#aiStatus', t('aiOkFrom', { p: r.provider }), 'ok'); }
+    catch (e) { status('#aiStatus', t('aiAllFail', { e: aiErr(e) }), 'err'); }
+    chromeUsageStore.get().then((u) => renderProviders(u)).catch(() => {});
   });
   $('#stExport').addEventListener('click', async () => download(`fursa-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await exportAll(), null, 2), 'application/json'));
   $('#stImport').addEventListener('change', async (e) => {
@@ -712,14 +1091,15 @@ function wire() {
 
   // fill
   $('#fillBtn').addEventListener('click', doFill);
-  $('#grantBtn').addEventListener('click', () => {
-    if (!state.pendingOrigin) return;
-    // Called directly from the click so Chrome shows its permission prompt.
-    chrome.permissions.request({ origins: [state.pendingOrigin] }).then((ok) => { if (ok) { $('#grantBtn').hidden = true; doFill(); } }).catch((e) => status('#fillStatus', t('errGeneric', { e: e.message }), 'err'));
+  $('#grantBtn').addEventListener('click', grantAndFill);
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === 'fill-result') showFillResult(msg.result, null);
+    else if (msg?.type === 'step-result' && msg.result?.ok && msg.result.filled) status('#homeStatus', t('toastStep', { n: msg.result.filled }).replace('{n}', String(msg.result.filled)), 'ok');
   });
-  chrome.runtime.onMessage.addListener((msg) => { if (msg?.type === 'fill-result') showFillResult(msg.result, null); });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); }
+    if (area !== 'local') return;
+    if (changes.tracker && !document.hasFocus()) { state.tracker = changes.tracker.newValue || []; renderTracker(); renderHome(); }
+    if (changes.answers) { state.answers = changes.answers.newValue || []; renderAnswers(); }
   });
 }
 

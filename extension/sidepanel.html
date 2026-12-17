@@ -12,6 +12,7 @@
   <header class="topbar">
     <img src="icons/icon32.png" alt="" width="24" height="24">
     <div class="brand"><strong data-i18n="appName">Fursa</strong><span class="muted small" data-i18n="tagline"></span></div>
+    <button id="modeToggle" class="ghost small" type="button" data-i18n="modeSimple" hidden></button>
     <button id="langToggle" class="ghost small" type="button" data-i18n="langToggle">العربية</button>
     <button id="themeToggle" class="ghost icon" type="button" data-i18n-title="themeToggle" data-i18n-aria="themeToggle">◐</button>
     <a href="help.html" target="_blank" class="ghost icon" data-i18n-title="help" data-i18n-aria="help">?</a>
@@ -23,27 +24,120 @@
     <button role="tab" data-tab="jobs"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span data-i18n="tabJobs">Jobs</span></button>
     <button role="tab" data-tab="tracker"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span data-i18n="tabTracker">Tracker</span></button>
     <button role="tab" data-tab="outreach"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-i18n="tabOutreach">Outreach</span></button>
+    <button role="tab" data-tab="answers"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span data-i18n="tabAnswers">Answers</span></button>
     <button role="tab" data-tab="settings"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="tabSettings">Settings</span></button>
   </nav>
 
   <main>
-    <!-- Onboarding (first run) -->
-    <section id="onboarding" class="panel onboarding" hidden>
-      <h1 data-i18n="obTitle"></h1>
-      <p data-i18n="obIntro"></p>
-      <ul class="steps">
-        <li data-i18n="obP1"></li><li data-i18n="obP2"></li><li data-i18n="obP3"></li><li data-i18n="obP4"></li>
-      </ul>
-      <p class="note"><span data-i18n="obPrivacy"></span></p>
-      <div class="row">
-        <span data-i18n="obChooseLang"></span>
-        <button type="button" class="chip" data-ob-lang="ar">العربية</button>
-        <button type="button" class="chip" data-ob-lang="en">English</button>
+    <!-- First-run wizard (simple, Arabic-first) -->
+    <section id="wizard" class="panel wizard" hidden>
+      <div class="dots" aria-hidden="true"><span data-dot="1"></span><span data-dot="2"></span><span data-dot="3"></span><span data-dot="4"></span></div>
+      <div data-step="1">
+        <img src="icons/icon128.png" alt="" width="72" height="72" class="logo">
+        <h1 data-i18n="wzWelcome"></h1>
+        <p class="lead" data-i18n="wzIntro"></p>
+        <div class="langpick">
+          <button type="button" class="huge-choice" data-ob-lang="ar">العربية</button>
+          <button type="button" class="huge-choice" data-ob-lang="en">English</button>
+        </div>
+        <p class="note"><span data-i18n="obPrivacy"></span></p>
+        <button id="wzStart" class="primary huge" type="button" data-i18n="wzStart"></button>
+        <button id="wzSkip" class="linkish" type="button" data-i18n="wzSkip"></button>
       </div>
-      <div class="row">
-        <button id="obStart" class="primary" type="button" data-i18n="obStart"></button>
-        <button id="obSkip" class="ghost" type="button" data-i18n="obSkip"></button>
+      <div data-step="2" hidden>
+        <p class="muted step-label" data-step-label="2"></p>
+        <h2 class="big-h" data-i18n="wzCvTitle"></h2>
+        <p class="lead" data-i18n="wzCvHint"></p>
+        <label id="wzDrop" class="dropzone huge-drop" tabindex="0">
+          <input id="wzCv" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
+          <svg viewBox="0 0 24 24" width="54" height="54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+          <span data-i18n="wzCvDrop"></span>
+        </label>
+        <p id="wzCvStatus" class="status big-status" role="status" aria-live="polite"></p>
+        <button id="wzNoCv" class="linkish" type="button" data-i18n="wzNoCv"></button>
       </div>
+      <div data-step="3" hidden>
+        <p class="muted step-label" data-step-label="3"></p>
+        <h2 class="big-h" data-i18n="wzConfirm"></h2>
+        <p class="lead" data-i18n="wzConfirmHint"></p>
+        <label class="big-field"><span data-i18n="wzName"></span><input id="wzName" autocomplete="name"></label>
+        <label class="big-field"><span data-i18n="wzPhone"></span><input id="wzPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel"></label>
+        <label class="big-field"><span data-i18n="wzEmail"></span><input id="wzEmail" type="email" dir="ltr" autocomplete="email"></label>
+        <label class="big-field"><span data-i18n="wzCity"></span><input id="wzCity" list="cityList"></label>
+        <p id="wzStatus3" class="status err" role="status"></p>
+        <button id="wzNext3" class="primary huge" type="button" data-i18n="wzNext"></button>
+      </div>
+      <div data-step="4" hidden>
+        <p class="muted step-label" data-step-label="4"></p>
+        <h2 class="big-h" data-i18n="wzJobs"></h2>
+        <p class="lead" data-i18n="wzJobsHint"></p>
+        <div id="wzFamilies" class="family-grid"></div>
+        <button id="wzDone" class="primary huge" type="button" data-i18n="wzDone"></button>
+      </div>
+      <div data-step="5" hidden>
+        <h1 data-i18n="wzReady"></h1>
+        <p class="lead" data-i18n="wzReadyText"></p>
+        <button id="wzFind" class="primary huge" type="button" data-i18n="wzFind"></button>
+      </div>
+    </section>
+
+    <!-- SIMPLE HOME (default) -->
+    <section id="home" class="panel home" hidden>
+      <h1 id="homeHello" class="hello"></h1>
+      <div id="homeMain">
+        <button id="bigFind" class="bigbtn find" type="button" data-i18n-title="bigFindSub">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <span class="bt"><strong data-i18n="bigFind"></strong><small data-i18n="bigFindSub"></small></span>
+        </button>
+        <button id="bigFill" class="bigbtn fill" type="button" data-i18n-title="bigFillSub">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          <span class="bt"><strong data-i18n="bigFill"></strong><small data-i18n="bigFillSub"></small></span>
+        </button>
+        <div class="under-fill">
+          <label class="switch-row" data-i18n-title="autoStepTip"><input id="autoStep" type="checkbox" role="switch"> <span data-i18n="autoStep"></span> <span class="tip" data-i18n-title="autoStepTip" aria-hidden="true">?</span></label>
+          <button id="aiDrafts" class="ghost small" type="button" data-i18n="aiDrafts" data-i18n-title="aiDraftsTip"></button>
+          <button id="homeGrant" class="ghost wide" type="button" hidden data-i18n="fillGrant"></button>
+        </div>
+        <button id="bigTrack" class="bigbtn track" type="button">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>
+          <span class="bt"><strong data-i18n="bigTrack"></strong><small id="bigTrackSub"></small></span>
+        </button>
+        <p id="homeStatus" class="status big-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="simpleJobs" hidden>
+        <div class="row between"><h2 data-i18n="simpleJobsTitle"></h2><button class="ghost small sj-back" type="button" data-i18n="back"></button></div>
+        <p id="sjStatus" class="status" role="status" aria-live="polite"></p>
+        <ul id="sjList" class="cards big-cards"></ul>
+        <details class="box"><summary data-i18n="moreBoards"></summary><div id="sjBoards" class="boards"></div></details>
+      </div>
+      <div id="simpleTrack" hidden>
+        <div class="row between"><h2 data-i18n="simpleTrackTitle"></h2><button class="ghost small sj-back" type="button" data-i18n="back"></button></div>
+        <ul id="stList" class="cards big-cards"></ul>
+      </div>
+      <button id="toAdvanced" class="linkish" type="button" data-i18n="toAdvanced"></button>
+    </section>
+
+    <!-- APPLY KIT -->
+    <section id="kit" class="panel kit" hidden>
+      <div class="row between"><h2 data-i18n="kitTitle"></h2><button id="kitClose" class="ghost small" type="button" data-i18n="back"></button></div>
+      <p id="kitJob" class="kit-job" dir="auto"></p>
+      <p id="kitSaved" class="note small"></p>
+      <h3 data-i18n="kitCover"></h3>
+      <textarea id="kitCover" rows="9" dir="auto"></textarea>
+      <div class="row wrap"><button id="kitCoverAi" class="ghost small" type="button" data-i18n="kitImprove"></button><button id="kitCoverCopy" class="ghost small" type="button" data-i18n="kitCopy"></button></div>
+      <h3 data-i18n="kitQs"></h3>
+      <div id="kitQs"></div>
+      <h3 data-i18n="kitEmail"></h3>
+      <input id="kitSubject" dir="auto">
+      <textarea id="kitBody" rows="8" dir="auto"></textarea>
+      <div class="row wrap"><button id="kitGmail" class="primary small" type="button" data-i18n="orGmail"></button><button id="kitEmailCopy" class="ghost small" type="button" data-i18n="kitCopy"></button></div>
+      <p class="note small" data-i18n="kitNote"></p>
+      <div class="row wrap">
+        <button id="kitOpen" class="ghost" type="button" data-i18n="kitOpenJob"></button>
+        <button id="kitApplied" class="primary" type="button" data-i18n="kitApplied"></button>
+        <button id="kitCopyAll" class="ghost" type="button" data-i18n="kitCopyAll"></button>
+      </div>
+      <p id="kitStatus" class="status" role="status" aria-live="polite"></p>
     </section>
 
     <!-- PROFILE -->
@@ -231,6 +325,22 @@
       </div>
     </section>
 
+    <!-- ANSWERS (smart answer bank) -->
+    <section id="tab-answers" class="panel" role="tabpanel" hidden>
+      <h2 data-i18n="ansTitle"></h2>
+      <p class="muted small" data-i18n="ansHint"></p>
+      <form id="ansForm" class="grid">
+        <label class="full"><span data-i18n="ansQ"></span><input id="ansQ" dir="auto" maxlength="300" required></label>
+        <label class="full"><span data-i18n="ansA"></span><textarea id="ansA" rows="3" dir="auto" maxlength="3000" required></textarea></label>
+        <div class="row full"><button id="ansAi" class="ghost small" type="button" data-i18n="ansAi"></button><span class="spacer"></span><button class="primary small" type="submit" data-i18n="ansAdd"></button></div>
+      </form>
+      <p id="ansStatus" class="status" role="status" aria-live="polite"></p>
+      <p class="small muted" data-i18n="ansCommon"></p>
+      <div id="ansCommon" class="chips"></div>
+      <ul id="ansList" class="cards"></ul>
+      <label><span data-i18n="ansCapture"></span><select id="ansCapture"><option value="ask" data-i18n="capAsk"></option><option value="auto" data-i18n="capAuto"></option><option value="off" data-i18n="capOff"></option></select></label>
+    </section>
+
     <!-- SETTINGS -->
     <section id="tab-settings" class="panel" role="tabpanel" hidden>
       <h2 data-i18n="stTitle"></h2>
@@ -240,20 +350,20 @@
         <label><span data-i18n="stGoal"></span><input id="stGoal" type="number" min="1" max="50" dir="ltr"></label>
         <label><span data-i18n="stReminder"></span><input id="stReminder" type="number" min="0" max="60" dir="ltr"></label>
       </div>
+      <label class="check"><input id="stSimple" type="checkbox"> <span data-i18n="stSimple"></span></label>
+      <div class="row"><label class="check"><input id="stNudge" type="checkbox"> <span data-i18n="stNudge"></span></label><button id="stNudgeNow" class="ghost small" type="button" data-i18n="stNudgeNow"></button></div>
+      <p id="nudgeStatus" class="status small" role="status"></p>
       <h3 data-i18n="stAutofill"></h3>
       <label class="check"><input id="stOverwrite" type="checkbox"> <span data-i18n="stOverwrite"></span></label>
       <div class="row"><span class="small" data-i18n="stAts"></span><button id="stAtsBtn" class="ghost small" type="button" data-i18n="stAtsBtn"></button></div>
       <p class="muted small" data-i18n="stShortcut"></p>
 
-      <h3 data-i18n="stAi"></h3>
-      <label class="check"><input id="aiEnabled" type="checkbox"> <span data-i18n="stAiEnable"></span></label>
-      <div class="grid">
-        <label class="full"><span data-i18n="stAiBase"></span><input id="aiBase" type="url" dir="ltr" placeholder="https://api.openai.com/v1"></label>
-        <label><span data-i18n="stAiKey"></span><input id="aiKey" type="password" dir="ltr" autocomplete="off"></label>
-        <label><span data-i18n="stAiModel"></span><input id="aiModel" dir="ltr" placeholder="gpt-4o-mini"></label>
-      </div>
-      <p class="muted small"><span data-i18n="stAiNote"></span> <span data-i18n="stAiPerm"></span></p>
-      <div class="row"><button id="aiTest" class="ghost small" type="button" data-i18n="stAiTest"></button><span id="aiStatus" class="small" role="status"></span></div>
+      <h3 data-i18n="stFreeAi"></h3>
+      <p class="muted small" data-i18n="stFreeAiHint"></p>
+      <div class="ai-row"><label class="check"><input id="aiChrome" type="checkbox"> <span data-i18n="aiChromeLabel"></span></label><span id="aiChromeStatus" class="badge"></span></div>
+      <div id="aiProviders"></div>
+      <p class="muted small" data-i18n="aiKeyNote"></p>
+      <div class="row"><button id="aiTest" class="ghost small" type="button" data-i18n="aiTestAll"></button><span id="aiStatus" class="small" role="status"></span></div>
 
       <h3 data-i18n="stData"></h3>
       <div class="row wrap">

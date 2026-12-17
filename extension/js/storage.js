@@ -1,4 +1,5 @@
 // Fursa – chrome.storage.local wrapper. All user data lives here, on the user's device.
+import { migrateAiSettings } from './ai.js';
 
 export const DEFAULT_SETTINGS = {
   lang: '', // '' = follow browser language
@@ -6,11 +7,16 @@ export const DEFAULT_SETTINGS = {
   dailyGoal: 5,
   reminderDays: 7,
   overwrite: false,
-  ai: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
+  ai: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' }, // v1.0 (migrated into aiProviders)
+  aiChrome: true, // Chrome built-in AI (on-device) when available
+  aiProviders: [], // [{id, enabled, apiKey, model, baseUrl}] tried in this order after Chrome AI
   myWhatsapp: '',
+  simpleMode: true,
+  dailyNudge: true,
+  captureAnswers: 'ask', // 'ask' | 'auto' | 'off'
 };
 
-export const KEYS = ['profile', 'keywords', 'locations', 'tracker', 'settings', 'customBoards', 'removedBoards', 'jobsCache', 'onboardingDone', 'templates'];
+export const KEYS = ['profile', 'keywords', 'locations', 'tracker', 'settings', 'customBoards', 'removedBoards', 'jobsCache', 'onboardingDone', 'templates', 'answers', 'seenJobIds'];
 
 const area = () => (globalThis.chrome && chrome.storage && chrome.storage.local) || null;
 
@@ -28,7 +34,7 @@ export async function save(obj) {
 
 export async function getSettings() {
   const { settings } = await load(['settings']);
-  return { ...DEFAULT_SETTINGS, ...(settings || {}), ai: { ...DEFAULT_SETTINGS.ai, ...((settings || {}).ai || {}) } };
+  return migrateAiSettings({ ...DEFAULT_SETTINGS, ...(settings || {}), ai: { ...DEFAULT_SETTINGS.ai, ...((settings || {}).ai || {}) }, aiProviders: (settings || {}).aiProviders });
 }
 
 export async function clearAll() {
@@ -40,14 +46,17 @@ export async function clearAll() {
 export async function exportAll({ includeSecrets = false } = {}) {
   const data = await load(KEYS);
   delete data.jobsCache;
-  if (data.settings?.ai && !includeSecrets) data.settings = { ...data.settings, ai: { ...data.settings.ai, apiKey: '' } };
+  delete data.seenJobIds;
+  if (data.settings && !includeSecrets) {
+    data.settings = { ...data.settings, ai: { ...(data.settings.ai || {}), apiKey: '' }, aiProviders: (data.settings.aiProviders || []).map((p) => ({ ...p, apiKey: '' })) };
+  }
   return { app: 'fursa', version: 1, exportedAt: new Date().toISOString(), data };
 }
 
 export async function importAll(backup) {
   if (!backup || backup.app !== 'fursa' || typeof backup.data !== 'object') throw new Error('Not a Fursa backup file');
   const clean = {};
-  for (const k of KEYS) if (k in backup.data && k !== 'jobsCache') clean[k] = backup.data[k];
+  for (const k of KEYS) if (k in backup.data && k !== 'jobsCache' && k !== 'seenJobIds') clean[k] = backup.data[k];
   await save(clean);
   return Object.keys(clean).length;
 }

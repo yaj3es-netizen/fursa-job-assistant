@@ -146,3 +146,75 @@ export function applyI18n(root = document, lang = current) {
   root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle, {}, lang); });
   root.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria, {}, lang)); });
 }
+
+// ---------------- v1.1 strings: simple mode, wizard, answers, free AI, apply kit, auto-step, nudge ----------------
+Object.assign(STRINGS.en, {
+  tabAnswers: 'Answers', modeSimple: 'Simple mode', modeAdvanced: 'Advanced mode', toAdvanced: 'Advanced mode ⚙', back: '← Back',
+  // wizard
+  wzWelcome: 'Welcome to Fursa', wzIntro: 'Find a job faster. Four easy steps and you are ready.', wzStart: 'Start', wzSkip: 'Skip', wzStep: 'Step {n} of 4',
+  wzCvTitle: 'Upload your CV', wzCvHint: 'PDF, Word or text. It stays on your device.', wzCvDrop: 'Tap here to choose your CV', wzNoCv: 'I don’t have a CV file – continue',
+  wzConfirm: 'Check your details', wzConfirmHint: 'Employers will use these to contact you.', wzName: 'Your full name', wzPhone: 'Mobile number', wzEmail: 'Email', wzCity: 'City',
+  wzJobs: 'What jobs do you want?', wzJobsHint: 'Pick one or more. You can change this later.', wzNext: 'Next', wzDone: 'Done',
+  wzReady: 'You’re ready! 🎉', wzReadyText: 'Fursa will find jobs that match you and fill application forms for you. You always review and press Submit yourself.', wzFind: 'Find jobs now',
+  wzNeedName: 'Please write your name.',
+  // simple home
+  homeHello: 'Hello {name} 👋', homeHelloAnon: 'Hello 👋', bigFind: 'Find jobs', bigFindSub: 'Jobs that match you, from company career pages',
+  bigFill: 'Fill this page', bigFillSub: 'Fills the open application form – you press Submit', bigTrack: 'My applications', bigTrackSub: '{n} saved · {d} follow-ups due',
+  autoStep: 'Auto-fill each step on this tab', autoStepTip: 'When you press Next on a multi-page form, Fursa fills the new fields too. Fursa never presses Next or Submit.',
+  autoStepOn: 'Auto-fill each step is ON for this tab.', autoStepOff: 'Auto-fill each step is off.', toastStep: 'Fursa filled {n} new fields – please review them.',
+  aiDrafts: 'Draft answers to open questions (AI)', aiDraftsTip: 'Writes a draft for long questions on this page from your CV. Drafts are highlighted in orange – read and edit them.',
+  aiDraftsDone: '{n} AI drafts added (orange). Read and edit them before you submit.', aiDraftsNone: 'No open questions found on this page.', aiNone: 'Set up free AI first: Advanced mode → Settings → Free AI.',
+  simpleJobsTitle: 'Jobs for you', simpleJobsEmpty: 'Tap “Find jobs” to see matches.', moreBoards: 'Search more sites', simpleTrackTitle: 'My applications', dueNow: 'Follow up now',
+  applyKit: 'Prepare my application', open: 'Open',
+  // kit
+  kitTitle: 'Application kit', kitSaved: 'Saved to your applications. Reminder to follow up in {d} days.', kitCover: 'Cover letter', kitQs: 'Answers to common questions',
+  kitEmail: 'Follow-up email (send in 5 days)', kitImprove: 'Improve with AI', kitCopy: 'Copy', kitCopyAll: 'Copy everything', kitCopied: 'Copied ✓', kitOpenJob: 'Open job page',
+  kitApplied: 'I applied ✓', kitAppliedDone: 'Marked as applied. We will remind you to follow up.', kitSaveAnswer: 'Save to my answers', kitDraft: 'AI draft – please review', kitTemplate: 'Template – edit if needed', kitFromSaved: 'Your saved answer',
+  kitNote: 'Fursa prepares everything. You check it and press Submit/Send yourself.',
+  // answers
+  ansTitle: 'My answers', ansHint: 'Fursa reuses these answers when a form asks a similar question (Arabic or English).', ansQ: 'Question', ansA: 'Your answer', ansAdd: 'Save answer',
+  ansEmpty: 'No saved answers yet. Answer a few common questions below, or let Fursa offer to save answers you type in forms.', ansCommon: 'Common questions (tap to answer):',
+  ansSaved: 'Answer saved.', ansUpdated: 'Answer updated.', ansRejected: 'Not saved: this looks like private data (password, card or ID number).', ansDelete: 'Delete', ansUses: 'used {n}×',
+  ansCapture: 'When I type an answer Fursa didn’t fill', capAsk: 'Ask me before saving', capAuto: 'Save automatically', capOff: 'Never save',
+  ansAi: 'Write with AI',
+  // settings v1.1
+  stSimple: 'Simple mode (big buttons)', stNudge: 'Daily message when new jobs match me', stNudgeNow: 'Check now', nudgeTitle: '{n} new jobs match you', nudgeBody: 'Open Fursa to see them.', nudgeResult: '{n} new matching jobs.',
+  stFreeAi: 'Free AI (optional)', stFreeAiHint: 'Fursa works without AI. If you add AI, it tries these in order and switches automatically when one is busy or out of free quota.',
+  aiChromeLabel: 'Chrome built-in AI (on this device, free, no key)', aiStatus_available: 'Ready ✓', aiStatus_downloadable: 'Available – downloads on first use', aiStatus_downloading: 'Downloading…',
+  aiStatus_unavailable: 'Not available on this device', aiStatus_missing: 'Not available in this Chrome version', 'aiStatus_unsupported-language': 'English only for now',
+  aiKeyFor: 'API key', aiModelFor: 'Model', aiGetKey: 'Get a free key', aiFree_free: 'free tier', aiFree_trial: 'trial credit', aiFree_paid: 'paid', aiFree_unknown: 'your endpoint', aiBaseFor: 'Base URL',
+  aiUsage: 'Used today: {n}', aiCooling: 'resting until {t}', aiTestAll: 'Test AI', aiOkFrom: 'AI works ✓ (answered by {p})', aiAllFail: 'No AI provider answered: {e}', aiKeyNote: 'Keys stay in this browser and are sent only to that provider, only when you use an AI button.',
+});
+
+Object.assign(STRINGS.ar, {
+  tabAnswers: 'إجاباتي', modeSimple: 'الوضع البسيط', modeAdvanced: 'الوضع المتقدم', toAdvanced: 'وضع متقدم ⚙', back: '→ رجوع',
+  wzWelcome: 'أهلًا بك في فرصة', wzIntro: 'اعثر على وظيفة أسرع. أربع خطوات سهلة وتكون جاهزًا.', wzStart: 'ابدأ', wzSkip: 'تخطَّ', wzStep: 'الخطوة {n} من 4',
+  wzCvTitle: 'ارفع سيرتك الذاتية', wzCvHint: 'PDF أو Word أو نص. تبقى على جهازك.', wzCvDrop: 'اضغط هنا لاختيار سيرتك الذاتية', wzNoCv: 'ليس لدي ملف – أكمل',
+  wzConfirm: 'تأكد من بياناتك', wzConfirmHint: 'ستستخدمها الشركات للتواصل معك.', wzName: 'اسمك الكامل', wzPhone: 'رقم الجوال', wzEmail: 'البريد الإلكتروني', wzCity: 'المدينة',
+  wzJobs: 'ما الوظائف التي تريدها؟', wzJobsHint: 'اختر واحدة أو أكثر، ويمكنك التغيير لاحقًا.', wzNext: 'التالي', wzDone: 'تم',
+  wzReady: 'أنت جاهز! 🎉', wzReadyText: 'ستبحث فرصة عن وظائف تناسبك وتعبّئ نماذج التقديم عنك. أنت دائمًا من يراجع ويضغط إرسال.', wzFind: 'ابحث عن وظائف الآن',
+  wzNeedName: 'اكتب اسمك من فضلك.',
+  homeHello: 'مرحبًا {name} 👋', homeHelloAnon: 'مرحبًا 👋', bigFind: 'ابحث عن وظائف', bigFindSub: 'وظائف تناسبك من صفحات توظيف الشركات',
+  bigFill: 'عبّئ هذه الصفحة', bigFillSub: 'يعبّئ نموذج التقديم المفتوح – وأنت تضغط إرسال', bigTrack: 'تابع طلباتي', bigTrackSub: '{n} محفوظة · {d} متابعات مستحقة',
+  autoStep: 'عبّئ كل خطوة تلقائيًا في هذا التبويب', autoStepTip: 'عندما تضغط "التالي" في نموذج من عدة صفحات، تعبّئ فرصة الحقول الجديدة أيضًا. فرصة لا تضغط "التالي" ولا "إرسال" أبدًا.',
+  autoStepOn: 'التعبئة التلقائية لكل خطوة مفعّلة لهذا التبويب.', autoStepOff: 'التعبئة التلقائية لكل خطوة متوقفة.', toastStep: 'عبّأت فرصة {n} حقول جديدة – راجعها من فضلك.',
+  aiDrafts: 'اكتب مسودات للأسئلة المفتوحة (ذكاء اصطناعي)', aiDraftsTip: 'يكتب مسودة للأسئلة الطويلة في هذه الصفحة من سيرتك. تظهر المسودات باللون البرتقالي – اقرأها وعدّلها.',
+  aiDraftsDone: 'أُضيفت {n} مسودات (باللون البرتقالي). اقرأها وعدّلها قبل الإرسال.', aiDraftsNone: 'لم نجد أسئلة مفتوحة في هذه الصفحة.', aiNone: 'فعّل الذكاء الاصطناعي المجاني أولًا: الوضع المتقدم ← الإعدادات ← ذكاء اصطناعي مجاني.',
+  simpleJobsTitle: 'وظائف لك', simpleJobsEmpty: 'اضغط "ابحث عن وظائف" لرؤية النتائج.', moreBoards: 'ابحث في مواقع أخرى', simpleTrackTitle: 'طلباتي', dueNow: 'تابع الآن',
+  applyKit: 'جهّز طلبي', open: 'افتح',
+  kitTitle: 'حقيبة التقديم', kitSaved: 'حُفظت في طلباتك. سنذكّرك بالمتابعة بعد {d} أيام.', kitCover: 'خطاب التقديم', kitQs: 'إجابات الأسئلة الشائعة',
+  kitEmail: 'بريد المتابعة (أرسله بعد 5 أيام)', kitImprove: 'حسّن بالذكاء الاصطناعي', kitCopy: 'نسخ', kitCopyAll: 'انسخ الكل', kitCopied: 'تم النسخ ✓', kitOpenJob: 'افتح صفحة الوظيفة',
+  kitApplied: 'قدّمت ✓', kitAppliedDone: 'سُجّل أنك قدّمت. سنذكّرك بالمتابعة.', kitSaveAnswer: 'احفظ في إجاباتي', kitDraft: 'مسودة ذكاء اصطناعي – راجعها', kitTemplate: 'نموذج جاهز – عدّله إن لزم', kitFromSaved: 'إجابتك المحفوظة',
+  kitNote: 'فرصة تجهّز كل شيء، وأنت تراجع وتضغط إرسال بنفسك.',
+  ansTitle: 'إجاباتي', ansHint: 'تستخدم فرصة هذه الإجابات عندما يسأل نموذجٌ سؤالًا مشابهًا (بالعربية أو الإنجليزية).', ansQ: 'السؤال', ansA: 'إجابتك', ansAdd: 'احفظ الإجابة',
+  ansEmpty: 'لا توجد إجابات محفوظة بعد. أجب عن بعض الأسئلة الشائعة بالأسفل، أو دع فرصة تعرض حفظ إجاباتك التي تكتبها في النماذج.', ansCommon: 'أسئلة شائعة (اضغط للإجابة):',
+  ansSaved: 'حُفظت الإجابة.', ansUpdated: 'حُدّثت الإجابة.', ansRejected: 'لم تُحفظ: تبدو بيانات خاصة (كلمة مرور أو بطاقة أو رقم هوية).', ansDelete: 'حذف', ansUses: 'استُخدمت {n} مرة',
+  ansCapture: 'عندما أكتب إجابة لم تعبّئها فرصة', capAsk: 'اسألني قبل الحفظ', capAuto: 'احفظ تلقائيًا', capOff: 'لا تحفظ أبدًا',
+  ansAi: 'اكتب بالذكاء الاصطناعي',
+  stSimple: 'الوضع البسيط (أزرار كبيرة)', stNudge: 'رسالة يومية عند وجود وظائف جديدة تناسبني', stNudgeNow: 'افحص الآن', nudgeTitle: '{n} وظائف جديدة تناسبك', nudgeBody: 'افتح فرصة لرؤيتها.', nudgeResult: '{n} وظائف جديدة مناسبة.',
+  stFreeAi: 'ذكاء اصطناعي مجاني (اختياري)', stFreeAiHint: 'فرصة تعمل بدون ذكاء اصطناعي. إذا أضفته، تجرّب هذه الخدمات بالترتيب وتنتقل تلقائيًا عندما تكون إحداها مشغولة أو انتهت حصتها المجانية.',
+  aiChromeLabel: 'ذكاء Chrome المدمج (على جهازك، مجاني، بلا مفتاح)', aiStatus_available: 'جاهز ✓', aiStatus_downloadable: 'متاح – يُنزَّل عند أول استخدام', aiStatus_downloading: 'جارٍ التنزيل…',
+  aiStatus_unavailable: 'غير متاح على هذا الجهاز', aiStatus_missing: 'غير متاح في هذا الإصدار من Chrome', 'aiStatus_unsupported-language': 'بالإنجليزية فقط حاليًا',
+  aiKeyFor: 'مفتاح API', aiModelFor: 'النموذج', aiGetKey: 'احصل على مفتاح مجاني', aiFree_free: 'مجاني', aiFree_trial: 'رصيد تجريبي', aiFree_paid: 'مدفوع', aiFree_unknown: 'خدمتك', aiBaseFor: 'رابط الخدمة',
+  aiUsage: 'استُخدم اليوم: {n}', aiCooling: 'في استراحة حتى {t}', aiTestAll: 'اختبر الذكاء الاصطناعي', aiOkFrom: 'الذكاء الاصطناعي يعمل ✓ (أجاب {p})', aiAllFail: 'لم تُجب أي خدمة: {e}', aiKeyNote: 'المفاتيح تبقى في هذا المتصفح وتُرسل فقط للخدمة نفسها، وفقط عندما تستخدم زر الذكاء الاصطناعي.',
+});

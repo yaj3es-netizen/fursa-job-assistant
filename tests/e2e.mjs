@@ -84,18 +84,20 @@ async function main() {
   const P = await ctx.newPage();
   watch(P, 'sidepanel');
   await P.goto(`chrome-extension://${extId}/sidepanel.html`);
-  await P.waitForSelector('#onboarding:not([hidden])', { timeout: 10000 });
+  await P.waitForSelector('#wizard:not([hidden])', { timeout: 10000 });
   // Record (instead of opening) external tabs so no third-party site is contacted during the test.
   await P.evaluate(() => { window.__opened = []; chrome.tabs.create = async (o) => { window.__opened.push(o.url); return { id: -1 }; }; });
   const lastOpened = () => P.evaluate(() => window.__opened[window.__opened.length - 1]);
-  check('first-run onboarding visible', await P.isVisible('#onboarding'));
+  check('first-run wizard visible (simple, step 1)', await P.isVisible('#wizard [data-step="1"]'));
   await P.click('[data-ob-lang="ar"]');
   check('Arabic: html dir=rtl', (await P.getAttribute('html', 'dir')) === 'rtl');
-  check('Arabic: onboarding title translated', (await P.textContent('#onboarding h1')).includes('فرصة'));
+  check('Arabic: wizard title translated', (await P.textContent('#wizard [data-step="1"] h1')).includes('فرصة'));
   await P.click('[data-ob-lang="en"]');
   check('English: html dir=ltr', (await P.getAttribute('html', 'dir')) === 'ltr');
-  await P.click('#obSkip');
-  check('onboarding dismissed, profile tab shown', (await P.isHidden('#onboarding')) && (await P.isVisible('#tab-profile')));
+  await P.click('#wzSkip');
+  check('wizard skipped → simple home with 3 big buttons', (await P.isHidden('#wizard')) && (await P.isVisible('#bigFind')) && (await P.isVisible('#bigFill')) && (await P.isVisible('#bigTrack')));
+  await P.click('#toAdvanced');
+  check('advanced mode → profile tab shown', (await P.isVisible('#tab-profile')) && (await P.isVisible('.tabs')));
 
   // ---- Profile: PDF (EN)
   await P.setInputFiles('#cvFile', fx('cv-en.pdf'));

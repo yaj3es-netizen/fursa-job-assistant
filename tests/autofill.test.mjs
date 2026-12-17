@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = path.join(here, '../extension/content/autofill.js');
+const textmatch = path.join(here, '../extension/content/textmatch.js');
 const fx = (f) => 'file://' + path.join(here, 'fixtures', f);
 
 export const PROFILE = {
@@ -24,6 +25,7 @@ export async function runAutofillTests() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(fx(file));
+    await page.addScriptTag({ path: textmatch });
     await page.addScriptTag({ path: script });
     const res = await page.evaluate(([p, o]) => window.__fursaAutofill(p, o), [PROFILE, { lang: 'en', ...extra }]);
     await page.waitForTimeout(150);
@@ -100,6 +102,7 @@ export async function runAutofillTests() {
     const page = await ctx.newPage();
     await page.route('https://www.linkedin.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<form><label for=e>Email</label><input id=e></form>' }));
     await page.goto('https://www.linkedin.com/jobs/view/1');
+    await page.addScriptTag({ path: textmatch });
     await page.addScriptTag({ path: script });
     const res = await page.evaluate((p) => window.__fursaAutofill(p, {}), PROFILE);
     const val = await page.inputValue('#e');
