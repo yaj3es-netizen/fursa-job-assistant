@@ -1,6 +1,6 @@
 # Fursa (فرصة) – Privacy Policy
 
-**Effective date:** 16 December 2026 · **Applies to:** the Fursa – Job Search Assistant Chrome extension, version 1.0.0 and later.
+**Effective date:** 17 December 2026 · **Applies to:** the Fursa – Job Search Assistant Chrome extension, version 1.1.0 and later (previous version: 16 December 2026, v1.0.0).
 
 Fursa helps job seekers find jobs, broaden search keywords in Arabic and English, fill job applications faster and track them. It is built so that **your data stays on your device**.
 
@@ -11,7 +11,8 @@ Fursa helps job seekers find jobs, broaden search keywords in Arabic and English
 - Your CV file is read **locally** in your browser. It is never uploaded by Fursa.
 - Fursa **never sends emails or WhatsApp messages for you**. It only opens a draft (Gmail compose, your email app, or WhatsApp) that you review and send yourself.
 - Fursa **never submits job applications**. Autofill only fills fields when you press the button or the keyboard shortcut, and you review and press Submit.
-- The optional AI feature is **off by default** and uses only an API key you provide.
+- The optional AI feature is **off by default**. Data is sent to an AI provider **only when you enable that provider and press an AI button**. Chrome's built-in AI (Gemini Nano) runs **on your device**: nothing leaves your computer. Fursa contains **no shared API keys**.
+- The answer bank only saves an answer you typed into a form **after you agree** (or automatically, only if you choose that setting), and never stores passwords, card numbers or ID/Iqama numbers.
 
 ## 2. Data Fursa handles
 
@@ -21,13 +22,18 @@ Fursa helps job seekers find jobs, broaden search keywords in Arabic and English
 | Profile (name, email, phone, city, nationality, ID/Iqama type, notice period, expected salary, education, GPA, skills, experience, links, optional gender, cover letter) | `chrome.storage.local` | Only to the web page **you** choose to autofill, at the moment you press "Fill form" |
 | Keywords and chosen locations | `chrome.storage.local` | Put into search URLs **you** open (for example a LinkedIn or Bayt search page) |
 | Tracked applications, notes, reminders | `chrome.storage.local` | Nobody |
-| Settings and optional AI API key | `chrome.storage.local` | The API key is sent only to the AI address you configure, and only when you press an AI button |
+| Answer bank (questions and your own answers) | `chrome.storage.local` | Only to the web page **you** choose to fill, and (if you press an AI button) as context to the AI provider you enabled |
+| AI usage counters and cooldowns, "seen job" IDs for the daily nudge | `chrome.storage.local` (and `chrome.storage.session` for which tabs have "auto-fill each step" on) | Nobody |
+| Settings and optional AI API keys | `chrome.storage.local` (keys are excluded from backup files) | Each key is sent only to its own provider, and only when you press an AI button or "Test AI" |
 
 ## 3. Network requests Fursa makes
 
 1. **Public job feeds:** when you press "Find matching jobs", Fursa downloads public job listings from `boards-api.greenhouse.io`, `api.lever.co` and `api.smartrecruiters.com` for the listed companies. These requests contain **no personal data** (only the company identifier and, for SmartRecruiters, a country code such as `sa`).
-2. **Optional AI (off by default):** if you enable AI in Settings and press an AI button, Fursa sends a short summary of your profile (degree, skills, titles, experience lines, city) and the selected job title/company to the OpenAI-compatible address you entered, using your key. Your use of that provider is governed by the provider's own privacy policy.
-3. **Pages you open:** search links, Gmail compose and WhatsApp (`wa.me`) open in a normal browser tab. What you then do on those sites is governed by their own policies.
+2. **Optional AI (off by default):**
+   - **Chrome built-in AI (Gemini Nano):** runs on your device through Chrome's Prompt API. Fursa sends nothing over the network for it. Chrome may download the model once (from Google) the first time it is used.
+   - **Cloud providers you enable** (Google AI Studio/Gemini, Groq, OpenRouter, Cerebras, Mistral or your own OpenAI-compatible endpoint): only when you press an AI button (or "Test AI"), Fursa sends a short prompt to the **first available provider you enabled**, using **your own key**. The prompt contains a short summary of your profile (name, degree, university, graduation year, titles, skills, experience lines, summary, city), and depending on the button: the question text from the form, the job title/company, or the text you asked to translate. If that provider is busy or out of quota, the same prompt goes to the next provider you enabled. Your use of each provider is governed by its own privacy policy; note that free tiers (for example Google AI Studio's) may let the provider use prompts to improve its products.
+3. **Daily nudge (on by default, can be switched off):** once a day the extension downloads the same public job feeds as in point 1 to count new matches and show a notification. No personal data is sent.
+4. **Pages you open:** search links, Gmail compose and WhatsApp (`wa.me`) open in a normal browser tab. What you then do on those sites is governed by their own policies.
 
 Fursa makes no other network requests. It loads no remote code.
 
@@ -35,10 +41,10 @@ Fursa makes no other network requests. It loads no remote code.
 
 - `storage`: save your profile, keywords, tracker and settings on your device.
 - `sidePanel`: show the Fursa app in Chrome's side panel.
-- `activeTab` + `scripting`: when **you** press "Fill form on this page" or the shortcut, inject the autofill script into the current tab only.
-- `alarms` + `notifications`: remind you to follow up on applications on the date you choose.
+- `activeTab` + `scripting`: when **you** press "Fill this page" or the shortcut, inject the autofill script into the current tab only. If you switch on "Auto-fill each step" for a tab, Fursa fills the new fields that appear in **that tab only**, until you switch it off or close the tab.
+- `alarms` + `notifications`: remind you to follow up on applications on the date you choose, and (optional) the daily "new jobs match you" message.
 - Host access to `boards-api.greenhouse.io`, `api.lever.co`, `api.smartrecruiters.com`: download public job listings.
-- **Optional** host access (asked at runtime, only if you agree): employer application sites (Greenhouse, Lever, Workday, SmartRecruiters or a specific careers site) so autofill can run with one click, and your AI provider's address.
+- **Optional** host access (asked at runtime, only if you agree): employer application sites (Greenhouse, Lever, Workday, SmartRecruiters, Google Forms, Microsoft Forms or a specific careers site) so autofill can run with one click, and the addresses of the AI providers you enable.
 
 ## 5. What Fursa does not do
 
@@ -79,6 +85,7 @@ Questions or requests: open an issue at <https://github.com/yaj3es-netizen/fursa
 - لا ترسل فرصة أي بريد أو رسالة واتساب نيابةً عنك؛ تفتح مسودة فقط وأنت من يرسلها.
 - لا ترسل فرصة طلبات التوظيف أبدًا؛ التعبئة تعمل عند ضغطك فقط، وأنت تراجع وتضغط «إرسال».
 - تجلب فرصة الوظائف العامة من واجهات Greenhouse وLever وSmartRecruiters دون إرسال أي بيانات شخصية.
-- ميزة الذكاء الاصطناعي اختيارية ومعطّلة افتراضيًا، وتستخدم مفتاحك الخاص فقط، ولا تُرسل البيانات إلا عند ضغطك زر الذكاء الاصطناعي.
+- ميزة الذكاء الاصطناعي اختيارية ومعطّلة افتراضيًا. لا تُرسل أي بيانات لخدمة ذكاء اصطناعي إلا إذا فعّلتها بنفسك وضغطت زر الذكاء الاصطناعي، وبمفتاحك أنت. ذكاء Chrome المدمج (Gemini Nano) يعمل على جهازك ولا يرسل شيئًا. لا توجد مفاتيح مشتركة داخل فرصة.
+- «إجاباتي» تحفظ إجابتك عن سؤال جديد بعد موافقتك فقط (أو تلقائيًا إذا اخترت ذلك)، ولا تحفظ أبدًا كلمات المرور أو أرقام البطاقات أو أرقام الهوية/الإقامة.
 - لا تقرأ فرصة ولا تؤتمت مواقع LinkedIn وIndeed وبيت.كوم وGulfTalent وNaukrigulf وجدارات؛ تفتح صفحات البحث فقط.
 - يمكنك تصدير بياناتك أو حذفها كلها في أي وقت من الإعدادات، وإزالة الإضافة تحذف بياناتها.

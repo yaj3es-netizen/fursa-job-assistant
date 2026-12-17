@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.1.0 — 2026-12-17
+Simple, Arabic-first, and fills almost any form.
+- **Simple mode (default):** Arabic-first 4-step wizard (CV → name/phone/email/city → job types → done) and a home screen with three big buttons (ابحث عن وظائف / عبّئ هذه الصفحة / تابع طلباتي); large fonts, tooltips, advanced tabs behind "وضع متقدم". Arabic UI by default in Arabic browsers.
+- **Universal form filling:** Google Forms and Microsoft Forms adapters; generic ARIA support (radio, checkbox, switch, listbox, combobox), contenteditable, React/Angular/Vue inputs, open shadow DOM, same-origin iframes, Workday-style dropdowns; question-title matching in Arabic and English; date/time fields; never ticks consent boxes; never clicks Next/Submit.
+- **Auto-fill each step** (per tab, optional): MutationObserver + URL watcher in the page for single-page forms, and background re-fill after full page loads (e.g. Google Forms "Next"); stops on tab close or switch-off.
+- **Smart answer bank** ("Answers" tab): capture with consent (ask / auto / off), fuzzy Arabic/English matching (alef/ya/ta-marbuta/hamza variants, diacritics, tatweel, Arabic digits, bilingual concept map), private data refused, editable list, common questions.
+- **Free AI with automatic rotation** (optional): Chrome built-in AI (Prompt API, on-device) → user's own keys for Google AI Studio (Gemini), Groq, OpenRouter (:free), Cerebras, Mistral or any OpenAI-compatible endpoint; fallback on 429/5xx/timeouts/auth errors, per-provider cooldowns and daily counters; AI drafts for open questions (highlighted), cover letter/answer polish, keywords, summary rewrite, translation. No shared keys. v1.0 AI settings migrate automatically.
+- **Apply kit:** tailored cover letter + 6 screening answers + follow-up email (Gmail compose) + tracker entry with a 5-day reminder; "I applied ✓".
+- **Daily nudge:** "N new jobs match you" notification once a day (opt-out).
+- Docs: README (EN+AR) with free-AI provider guide, PRIVACY (AI providers), store listing and permission justifications updated.
+
 ## v1.0.0 — 2026-12-16
 First public release.
 - Side panel app with Profile, Keywords, Jobs, Tracker, Outreach and Settings tabs, English/Arabic with full RTL, light/dark theme, first-run onboarding, help/FAQ and privacy pages.
