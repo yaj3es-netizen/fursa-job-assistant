@@ -176,7 +176,7 @@ Object.assign(STRINGS.en, {
   ansEmpty: 'No saved answers yet. Answer a few common questions below, or let Fursa offer to save answers you type in forms.', ansCommon: 'Common questions (tap to answer):',
   ansSaved: 'Answer saved.', ansUpdated: 'Answer updated.', ansRejected: 'Not saved: this looks like private data (password, card or ID number).', ansDelete: 'Delete', ansUses: 'used {n}×',
   ansCapture: 'When I type an answer Fursa didn’t fill', capAsk: 'Ask me before saving', capAuto: 'Save automatically', capOff: 'Never save',
-  ansAi: 'Write with AI',
+  ansAi: 'Write with AI', aiSummaryBtn: 'Rewrite summary (AI)', aiTranslateBtn: 'Translate AR ⇄ EN (AI)',
   // settings v1.1
   stSimple: 'Simple mode (big buttons)', stNudge: 'Daily message when new jobs match me', stNudgeNow: 'Check now', nudgeTitle: '{n} new jobs match you', nudgeBody: 'Open Fursa to see them.', nudgeResult: '{n} new matching jobs.',
   stFreeAi: 'Free AI (optional)', stFreeAiHint: 'Fursa works without AI. If you add AI, it tries these in order and switches automatically when one is busy or out of free quota.',
@@ -211,7 +211,7 @@ Object.assign(STRINGS.ar, {
   ansEmpty: 'لا توجد إجابات محفوظة بعد. أجب عن بعض الأسئلة الشائعة بالأسفل، أو دع فرصة تعرض حفظ إجاباتك التي تكتبها في النماذج.', ansCommon: 'أسئلة شائعة (اضغط للإجابة):',
   ansSaved: 'حُفظت الإجابة.', ansUpdated: 'حُدّثت الإجابة.', ansRejected: 'لم تُحفظ: تبدو بيانات خاصة (كلمة مرور أو بطاقة أو رقم هوية).', ansDelete: 'حذف', ansUses: 'استُخدمت {n} مرة',
   ansCapture: 'عندما أكتب إجابة لم تعبّئها فرصة', capAsk: 'اسألني قبل الحفظ', capAuto: 'احفظ تلقائيًا', capOff: 'لا تحفظ أبدًا',
-  ansAi: 'اكتب بالذكاء الاصطناعي',
+  ansAi: 'اكتب بالذكاء الاصطناعي', aiSummaryBtn: 'أعد صياغة النبذة (ذكاء اصطناعي)', aiTranslateBtn: 'ترجم عربي ⇄ إنجليزي (ذكاء اصطناعي)',
   stSimple: 'الوضع البسيط (أزرار كبيرة)', stNudge: 'رسالة يومية عند وجود وظائف جديدة تناسبني', stNudgeNow: 'افحص الآن', nudgeTitle: '{n} وظائف جديدة تناسبك', nudgeBody: 'افتح فرصة لرؤيتها.', nudgeResult: '{n} وظائف جديدة مناسبة.',
   stFreeAi: 'ذكاء اصطناعي مجاني (اختياري)', stFreeAiHint: 'فرصة تعمل بدون ذكاء اصطناعي. إذا أضفته، تجرّب هذه الخدمات بالترتيب وتنتقل تلقائيًا عندما تكون إحداها مشغولة أو انتهت حصتها المجانية.',
   aiChromeLabel: 'ذكاء Chrome المدمج (على جهازك، مجاني، بلا مفتاح)', aiStatus_available: 'جاهز ✓', aiStatus_downloadable: 'متاح – يُنزَّل عند أول استخدام', aiStatus_downloading: 'جارٍ التنزيل…',

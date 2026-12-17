@@ -589,7 +589,7 @@ async function refreshAiOk() {
   let ok = ps.some((p) => p.id !== CHROME_AI_ID);
   if (!ok && state.settings.aiChrome !== false) ok = ['available', 'downloadable', 'downloading'].includes(await chromeAiStatus('en'));
   state.aiOk = ok;
-  ['#kwAi', '#orAi'].forEach((sel) => { const el = $(sel); if (el) el.disabled = !ok; });
+  ['#kwAi', '#orAi', '#aiSummary', '#aiTranslate', '#kitTranslate'].forEach((sel) => { const el = $(sel); if (el) el.disabled = !ok; });
   if ($('#aiDrafts')) $('#aiDrafts').hidden = !ok;
   return ok;
 }
@@ -650,7 +650,7 @@ function renderSettings() {
   $('#aiChrome').checked = s.aiChrome !== false;
   chromeUsageStore.get().then((u) => renderProviders(u)).catch(() => renderProviders());
   renderAiStatus().catch(() => {});
-  ['#kwAi', '#orAi'].forEach((sel) => { $(sel).disabled = !state.aiOk; });
+  ['#kwAi', '#orAi', '#aiSummary', '#aiTranslate', '#kitTranslate'].forEach((sel) => { $(sel).disabled = !state.aiOk; });
   chrome.permissions.contains({ origins: ATS_ORIGINS }).then((ok) => { $('#stAtsBtn').textContent = ok ? t('stAtsOk') : t('stAtsBtn'); $('#stAtsBtn').disabled = ok; }).catch(() => {});
 }
 
@@ -822,6 +822,7 @@ async function openKit(job) {
     return box;
   }));
   $('#kitCoverAi').disabled = !state.aiOk;
+  $('#kitTranslate').disabled = !state.aiOk;
   status('#kitStatus', '');
   showView('kit');
 }
@@ -939,6 +940,23 @@ function wire() {
   dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('over'); handleCvFile(e.dataTransfer.files[0]); });
   $('#profileForm').addEventListener('submit', (e) => { e.preventDefault(); saveProfile(readProfileForm()); });
   $('#profileForm').addEventListener('change', () => saveProfile(readProfileForm(), true));
+  // AI: rewrite CV summary / translate the cover letter (drafts – the user reviews and saves)
+  const aiField = async (btn, field, taskFn) => {
+    if (!state.aiOk) { status('#profileSaved', t('aiNone'), 'err'); return; }
+    const f = $('#profileForm').elements[field];
+    btn.disabled = true; status('#profileSaved', t('orAiWorking'));
+    try { const out = await aiRun(taskFn(readProfileForm(), f.value)); f.value = out.text; f.classList.add('draft'); await saveProfile(readProfileForm(), true); status('#profileSaved', t('kitDraft'), 'ok'); }
+    catch (e) { status('#profileSaved', t('stAiFail', { e: aiErr(e) }), 'err'); }
+    btn.disabled = false;
+  };
+  $('#aiSummary').addEventListener('click', (e) => aiField(e.currentTarget, 'summary', (p) => TASKS.summary(p, hasArabic(p.summary || p.name) ? 'ar' : getLang())));
+  $('#aiTranslate').addEventListener('click', (e) => aiField(e.currentTarget, 'coverLetter', (p, v) => TASKS.translate(v || defaultCoverLetter(p, getLang()), hasArabic(v) ? 'en' : 'ar')));
+  $('#kitTranslate').addEventListener('click', async () => {
+    const v = $('#kitCover').value;
+    status('#kitStatus', t('orAiWorking'));
+    try { const out = await aiRun(TASKS.translate(v, hasArabic(v) ? 'en' : 'ar')); $('#kitCover').value = out.text; $('#kitCover').classList.add('draft'); status('#kitStatus', t('kitDraft'), 'ok'); }
+    catch (e) { status('#kitStatus', t('stAiFail', { e: aiErr(e) }), 'err'); }
+  });
   $('#genCover').addEventListener('click', () => { const p = readProfileForm(); $('#profileForm').elements.coverLetter.value = defaultCoverLetter(p, getLang()); saveProfile(readProfileForm()); });
 
   // keywords

@@ -71,7 +71,7 @@ async function main() {
   await ctx.route('https://api.groq.com/**', (r) => {
     aiCalls.push('groq');
     const body = JSON.parse(r.request().postData() || '{}');
-    const ar = /Arabic/.test(JSON.stringify(body.messages || []));
+    const ar = /Modern Standard Arabic/.test(JSON.stringify(body.messages || []));
     const text = (body.messages || []).some((m) => /single word: OK/.test(m.content)) ? 'OK' : ar ? 'مسودة: أرغب في هذه الوظيفة لأنها تناسب تخصصي.' : 'DRAFT: I am motivated and my skills fit this role.';
     r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ choices: [{ message: { content: text } }] }) });
   });
@@ -207,6 +207,14 @@ async function main() {
   await P.click('[data-tab="keywords"]');
   check('Free AI: AI buttons enabled once a provider is set', !(await P.isDisabled('#kwAi')));
 
+  // AI: translate the (Arabic) cover letter to English and rewrite the CV summary, as highlighted drafts
+  await P.click('[data-tab="profile"]');
+  await P.click('#aiTranslate');
+  await P.waitForFunction(() => document.querySelector('#profileForm [name=coverLetter]').value.startsWith('DRAFT'), null, { timeout: 10000 }).catch(() => {});
+  check('Free AI: translate cover letter AR → EN (draft, highlighted, saved)', (await P.inputValue('#profileForm [name=coverLetter]')).startsWith('DRAFT') && (await P.$eval('#profileForm [name=coverLetter]', (e) => e.classList.contains('draft'))) && (await store('profile')).coverLetter.startsWith('DRAFT'));
+  await P.click('#aiSummary');
+  await P.waitForFunction(() => /^(DRAFT|مسودة)/.test(document.querySelector('#profileForm [name=summary]').value), null, { timeout: 10000 }).catch(() => {});
+  check('Free AI: rewrite CV summary (draft)', /^(DRAFT|مسودة)/.test(await P.inputValue('#profileForm [name=summary]')));
   // AI drafts for open questions on a real page (Microsoft Forms clone)
   const MF = await ctx.newPage();
   watch(MF, 'ms-form');

@@ -9,7 +9,10 @@ Simple, Arabic-first, and fills almost any form.
 - **Free AI with automatic rotation** (optional): Chrome built-in AI (Prompt API, on-device) → user's own keys for Google AI Studio (Gemini), Groq, OpenRouter (:free), Cerebras, Mistral or any OpenAI-compatible endpoint; fallback on 429/5xx/timeouts/auth errors, per-provider cooldowns and daily counters; AI drafts for open questions (highlighted), cover letter/answer polish, keywords, summary rewrite, translation. No shared keys. v1.0 AI settings migrate automatically.
 - **Apply kit:** tailored cover letter + 6 screening answers + follow-up email (Gmail compose) + tracker entry with a 5-day reminder; "I applied ✓".
 - **Daily nudge:** "N new jobs match you" notification once a day (opt-out).
+- AI buttons for CV-summary rewrite and Arabic⇄English translation (Profile and Apply kit), shown as drafts.
 - Docs: README (EN+AR) with free-AI provider guide, PRIVACY (AI providers), store listing and permission justifications updated.
+- Tests: 241 checks per pass (127 unit + browser fixtures, 64 E2E v1.0 flows, 50 E2E v1.1 flows), 6 full passes on the release zip.
+- Zip SHA-256: `bd2c7c111ccd0608cab59ad4a4543c30e60aa1c1f47a1fcf3f9cd82fcde3942e` (808,623 bytes, 42 files)
 
 ## v1.0.0 — 2026-12-16
 First public release.

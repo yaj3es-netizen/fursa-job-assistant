@@ -124,7 +124,7 @@
       <p id="kitSaved" class="note small"></p>
       <h3 data-i18n="kitCover"></h3>
       <textarea id="kitCover" rows="9" dir="auto"></textarea>
-      <div class="row wrap"><button id="kitCoverAi" class="ghost small" type="button" data-i18n="kitImprove"></button><button id="kitCoverCopy" class="ghost small" type="button" data-i18n="kitCopy"></button></div>
+      <div class="row wrap"><button id="kitCoverAi" class="ghost small" type="button" data-i18n="kitImprove"></button><button id="kitTranslate" class="ghost small" type="button" data-i18n="aiTranslateBtn"></button><button id="kitCoverCopy" class="ghost small" type="button" data-i18n="kitCopy"></button></div>
       <h3 data-i18n="kitQs"></h3>
       <div id="kitQs"></div>
       <h3 data-i18n="kitEmail"></h3>
@@ -197,8 +197,10 @@
           <label class="full"><span data-i18n="fSummary"></span><textarea name="summary" rows="2"></textarea></label>
           <label class="full"><span data-i18n="fCover"></span><textarea name="coverLetter" rows="6"></textarea></label>
         </div>
-        <div class="row">
+        <div class="row wrap">
           <button type="button" id="genCover" class="ghost small" data-i18n="fCoverGen"></button>
+          <button type="button" id="aiSummary" class="ghost small" data-i18n="aiSummaryBtn" disabled></button>
+          <button type="button" id="aiTranslate" class="ghost small" data-i18n="aiTranslateBtn" disabled></button>
           <span class="spacer"></span>
           <span id="profileSaved" class="muted small" role="status"></span>
           <button type="submit" class="primary" data-i18n="save"></button>
