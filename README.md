@@ -1,3 +1,7 @@
+> **Fursa is now part of Wazifati AI.** Get the latest version at https://github.com/yaj3es-netizen/wazifati-ai — your Fursa data carries over automatically.
+>
+> **فرصة أصبحت جزءاً من وظيفتي AI.** حمّل أحدث إصدار من https://github.com/yaj3es-netizen/wazifati-ai — بياناتك تنتقل تلقائياً.
+
 # Fursa (فرصة): Job Search Assistant
 
 **A bilingual (Arabic / English) Chrome extension for job seekers in Saudi Arabia and the Gulf, made dead simple.**
